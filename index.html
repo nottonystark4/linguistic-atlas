@@ -55,7 +55,17 @@
   .coverage-copy { min-width:0; overflow-wrap:anywhere }
   .coverage-copy h3 { margin:0; font-size:1rem }
   .coverage-copy p { margin:.25em 0; font-size:.85rem }
+  .section-controls { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:end; gap:10px; margin:12px 0 }
+  .speaker-chart { margin:12px 0 0; padding:0; list-style:none }
+  .speaker-chart button { min-height:44px; padding:6px 8px; text-align:left; overflow-wrap:anywhere }
+  .translate-form { display:grid; gap:12px }
+  .translate-selects { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px }
+  textarea { width:100%; padding:10px; resize:vertical; font:inherit; color:inherit; border:1px solid #adbdc0; border-radius:7px; background:white }
+  .translate-form button { justify-self:start; background:#174d53; color:white; border-color:#174d53 }
   aside { min-width:0; overflow-wrap:anywhere }
+  @media(min-width:811px) {
+    #detail { max-height:64vh; overflow:auto; padding:0 10px 0 2px; scrollbar-gutter:stable }
+  }
   strong { font-variant-numeric:tabular-nums }
   #district-select { width:100% }
   table { width:100%; border-collapse:collapse; font-size:.9rem; margin:12px 0 22px }
@@ -72,6 +82,7 @@
   }
   @media(max-width:540px) {
     .charts { grid-template-columns:minmax(0,1fr) }
+    .section-controls { grid-template-columns:minmax(0,1fr) }
     .toolbar { gap:6px }
     .chart-value { font-size:.8rem }
   }
@@ -126,9 +137,31 @@
       <article class="chart"><h3>Rural and urban comparison</h3><div id="chart-residence"></div></article>
     </div>
   </section>
+  <section aria-labelledby="speaker-chart-title">
+    <h2 id="speaker-chart-title">Where speakers are concentrated</h2>
+    <div class="section-controls">
+      <label>Census language or mother tongue<select id="speaker-language"></select></label>
+      <button type="button" id="speaker-show-map">Show on Map 1</button>
+    </div>
+    <p id="speaker-context" class="muted"></p>
+    <ol id="speaker-chart" class="speaker-chart"></ol>
+  </section>
+  <section aria-labelledby="translate-title">
+    <h2 id="translate-title">Translate a phrase</h2>
+    <p class="muted">Open a translation in Google Translate. Your text is sent to Google when you submit.</p>
+    <form class="translate-form" action="https://translate.google.com/" method="get" target="_blank" rel="noopener noreferrer">
+      <div class="translate-selects">
+        <label>From<select id="translate-source" name="sl"><option value="auto">Detect language</option><option value="as">Assamese</option><option value="bn">Bengali</option><option value="bho">Bhojpuri</option><option value="en">English</option><option value="gu">Gujarati</option><option value="hi">Hindi</option><option value="kn">Kannada</option><option value="mai">Maithili</option><option value="ml">Malayalam</option><option value="mr">Marathi</option><option value="mni-Mtei">Meitei (Manipuri)</option><option value="lus">Mizo</option><option value="ne">Nepali</option><option value="or">Odia</option><option value="pa">Punjabi</option><option value="ta">Tamil</option><option value="te">Telugu</option><option value="ur">Urdu</option><option value="zh-CN">Chinese (Simplified)</option></select></label>
+        <label>To<select name="tl"><option value="en">English</option><option value="hi">Hindi</option><option value="zh-CN">Chinese (Simplified)</option></select></label>
+      </div>
+      <label>Text to translate<textarea name="text" rows="3" maxlength="1500" required></textarea></label>
+      <input type="hidden" name="op" value="translate">
+      <button type="submit">Open in Google Translate</button>
+    </form>
+  </section>
   </div>
   <aside aria-label="Census area profile and ranking">
-    <div id="detail" aria-live="polite"></div>
+    <div id="detail" aria-label="Complete Census profile" aria-live="polite" tabindex="0"></div>
     <h2 id="rank-title">Top districts</h2>
     <table aria-labelledby="rank-title"><thead><tr><th id="rank-area">District</th><th id="rank-value">Share</th></tr></thead><tbody id="ranking"></tbody></table>
     <p><a href="district-language-counts.csv" download>Download the district data (CSV)</a></p>
@@ -147,6 +180,7 @@ const data = {"labels":{"001000":"Assamese","001002":"Assamese","001999":"Others
 const get = id => document.getElementById(id);
 const layer = get('layer'), category = get('category'), residence = get('residence'), measure = get('measure');
 const selectDistrict = get('district-select'), map = get('map'), mapView = get('map-view');
+const speakerLanguage = get('speaker-language');
 const format = new Intl.NumberFormat('en-IN');
 const districts = Object.entries(data.districts);
 const states = Object.entries(data.states);
@@ -185,7 +219,7 @@ function element(tag, text, parent) {
   return node;
 }
 
-function choices(preferredScript = 'Devanagari') {
+function choices(preferredScript = 'Devanagari', preferredCategory = '') {
   const scriptMode = layer.value === 'script';
   get('category-label').textContent = scriptMode ? 'Writing script' : 'Census category';
   get('count-option').textContent = scriptMode ? 'Associated returns' : 'Speaker count';
@@ -203,7 +237,8 @@ function choices(preferredScript = 'Devanagari') {
       code, code.endsWith('000') ? label : label + ' · ' + (data.labels[code.slice(0,3)+'000'] || 'Census') + ' [' + code + ']'
     ]);
   category.replaceChildren(...options.map(([code,label]) => new Option(label,code)));
-  if (layer.value === 'aggregate') category.value = '021000';
+  if (preferredCategory) category.value = preferredCategory;
+  else if (layer.value === 'aggregate') category.value = '021000';
   render();
 }
 
@@ -266,6 +301,62 @@ function renderCharts(area,index,selection,counts) {
     ['Rural · '+selection,counts?.[1],area.denominator[1]],
     ['Urban · '+selection,counts?.[2],area.denominator[2]]
   ]);
+}
+
+function renderSpeakerChart() {
+  const code = speakerLanguage.value, index = Number(residence.value);
+  const unit = geography === 'district' ? 'districts' : 'states and UTs';
+  const residents = ['all residents','rural residents','urban residents'][index];
+  get('speaker-context').textContent = 'Top '+unit+' by '+data.labels[code]+' speaker count among '+residents+
+    '. Percentages are shares of each area’s population.';
+  const chart = get('speaker-chart');
+  chart.replaceChildren();
+  const rows = areas().map(([id,area]) => [id,area,area.counts[code]?.[index] || 0])
+    .filter(([, ,count]) => count > 0)
+    .sort((a,b) => b[2]-a[2] || a[1].name.localeCompare(b[1].name)).slice(0,8);
+  if (!rows.length) element('li','No published positive counts for this selection.',chart);
+  for (const [id,area,count] of rows) {
+    const row = element('li','',chart);
+    row.className = 'chart-row';
+    const button = element('button',areaOption(area),row);
+    button.type = 'button';
+    button.onclick = () => chooseArea(id);
+    element('strong',format.format(count)+' · '+shareLabel(count,area.denominator[index]),row).className = 'chart-value';
+    const track = element('div','',row);
+    track.className = 'chart-track';
+    track.setAttribute('aria-hidden','true');
+    const bar = element('span','',track);
+    bar.className = 'chart-bar';
+    bar.style.width = 100*count/rows[0][2]+'%';
+  }
+}
+
+function configureSpeakerChart() {
+  const groups = [
+    ['Named mother tongues',code => !code.endsWith('000') && !code.endsWith('999')],
+    ['Census language groups',code => code.endsWith('000') && code !== '124000']
+  ];
+  const labels = Object.entries(data.labels).sort((a,b) => a[1].localeCompare(b[1]));
+  for (const [title,includes] of groups) {
+    const group = element('optgroup','',speakerLanguage);
+    group.label = title;
+    for (const [code,label] of labels.filter(([code]) => includes(code))) group.append(new Option(label,code));
+  }
+  const languages = {Assamese:'as',Bengali:'bn',Bhojpuri:'bho',English:'en',Gujarati:'gu',Hindi:'hi',
+    Kannada:'kn',Maithili:'mai',Malayalam:'ml',Marathi:'mr',Manipuri:'mni-Mtei',Nepali:'ne',
+    Odia:'or',Punjabi:'pa',Tamil:'ta',Telugu:'te',Urdu:'ur','Lushai/Mizo':'lus'};
+  speakerLanguage.value = '006102';
+  speakerLanguage.onchange = () => {
+    get('translate-source').value = languages[data.labels[speakerLanguage.value]] || 'auto';
+    renderSpeakerChart();
+  };
+  speakerLanguage.onchange();
+  get('speaker-show-map').onclick = () => {
+    const code = speakerLanguage.value;
+    layer.value = code.endsWith('000') ? 'aggregate' : 'named';
+    choices('Devanagari',code);
+    mapView.scrollIntoView({block:'nearest'});
+  };
 }
 
 function addHeaders(table, labels) {
@@ -411,6 +502,7 @@ function render() {
       format.format(covered)+' of '+format.format(coveragePopulation)+').' :
     'No residents were recorded for this Census residence category.';
   renderCharts(item,index,scriptMode ? code : label,scriptMode ? scriptCounts(item,code) : item.counts[code]);
+  renderSpeakerChart();
   detail.replaceChildren();
   element('h2',item.name,detail);
   element('p',geography === 'district' ? item.state+' · District '+selected : 'Census 2011 state / UT code '+selected,detail);
@@ -562,6 +654,7 @@ get('toggle-markers').onclick = event => {
   const hidden = map.classList.toggle('hide-markers');
   event.currentTarget.setAttribute('aria-pressed',String(!hidden));
 };
+configureSpeakerChart();
 choices();
 </script>
 </html>
