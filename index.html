@@ -49,6 +49,12 @@
   .chart-bar { display:block; height:100%; border-radius:10px; background:#177f78 }
   #chart-scripts .chart-bar { background:#6b5697 }
   #chart-residence .chart-bar { background:#b86627 }
+  .coverage-card { display:flex; align-items:center; gap:clamp(12px,3vw,24px); margin:16px 0 10px; padding:14px; border:1px solid #d3dddb; border-radius:10px; background:#f8fbfa }
+  .coverage-ring { --coverage:0%; flex:0 0 auto; display:grid; place-items:center; width:clamp(68px,18vw,108px); aspect-ratio:1; border-radius:50%; background:conic-gradient(#6b5697 var(--coverage),#e2eae7 0) }
+  .coverage-ring strong { display:grid; place-items:center; width:76%; aspect-ratio:1; border-radius:50%; background:#f8fbfa; font-size:clamp(.74rem,2.5vw,1rem) }
+  .coverage-copy { min-width:0; overflow-wrap:anywhere }
+  .coverage-copy h3 { margin:0; font-size:1rem }
+  .coverage-copy p { margin:.25em 0; font-size:.85rem }
   aside { min-width:0; overflow-wrap:anywhere }
   strong { font-variant-numeric:tabular-nums }
   #district-select { width:100% }
@@ -98,6 +104,14 @@
       </svg>
     </div>
     <div id="map-legend" class="map-legend" aria-label="Area marker colors"></div>
+    <article class="coverage-card" aria-labelledby="coverage-title">
+      <div id="coverage-ring" class="coverage-ring" aria-hidden="true"><strong id="coverage-percent">—</strong></div>
+      <div class="coverage-copy">
+        <h3 id="coverage-title">Writing-script coverage</h3>
+        <p id="coverage-context" class="muted"></p>
+        <p id="coverage-counts"></p>
+      </div>
+    </article>
     <p class="muted">Hover over a marker for a preview or select it for the full C-16 profile. Borders come from the official <em>Language Atlas of India</em>, printed page 3 (PDF page 18).</p>
     <p id="script-note" class="script-note">Shares use the selected area population: total, rural, or urban. Script counts group reported mother tongues by documented writing scripts and can overlap. Census 2011 did not ask which scripts people use.</p>
     <p><a href="https://censusindia.gov.in/nada/index.php/catalog/42561">Official Census map source</a></p>
@@ -273,7 +287,7 @@ function associationNote(container, entry, selectedScript) {
   source.title = label;
 }
 
-function scriptDetails(district, script, index, parent) {
+function scriptDetails(district, script, index, covered, parent) {
   const rows = script ? scriptRows(district,script,index) : [];
   const population = district.denominator[index];
   const local = districtScripts(district,index);
@@ -312,7 +326,6 @@ function scriptDetails(district, script, index, parent) {
       element('td',shareLabel(count,population),row);
     }
   }
-  const covered = scriptEntries.reduce((sum,[code]) => sum+(district.counts[code]?.[index] || 0),0);
   element('p','Script coverage: '+format.format(covered)+' of '+format.format(population)+' residents ('+shareLabel(covered,population)+').',parent);
 }
 
@@ -388,6 +401,15 @@ function render() {
   }
   markerLayer.append(markers.get(selected).group);
   const item = areaRecords()[selected], detail = get('detail');
+  const covered = scriptEntries.reduce((sum,[code]) => sum+(item.counts[code]?.[index] || 0),0);
+  const coveragePopulation = item.denominator[index];
+  get('coverage-ring').style.setProperty('--coverage',coveragePopulation ? 100*covered/coveragePopulation+'%' : '0%');
+  get('coverage-percent').textContent = shareLabel(covered,coveragePopulation);
+  get('coverage-context').textContent = areaOption(item)+' · '+['All residents','Rural residents','Urban residents'][index];
+  get('coverage-counts').textContent = coveragePopulation ?
+    shareLabel(covered,coveragePopulation)+' of mother-tongue returns are linked to a documented script ('+
+      format.format(covered)+' of '+format.format(coveragePopulation)+').' :
+    'No residents were recorded for this Census residence category.';
   renderCharts(item,index,scriptMode ? code : label,scriptMode ? scriptCounts(item,code) : item.counts[code]);
   detail.replaceChildren();
   element('h2',item.name,detail);
@@ -408,7 +430,7 @@ function render() {
   } else if (!scriptMode) element('p','This area has no published row for the selected category.',detail);
   const source = element('a','Official C-16 source workbook record',detail);
   source.href = item.source;
-  scriptDetails(item,scriptMode ? code : null,index,detail);
+  scriptDetails(item,scriptMode ? code : null,index,covered,detail);
   censusProfile(item,index,detail);
   get('rank-title').textContent = 'Top '+(geography === 'district' ? 'districts' : 'states & UTs')+' by '+(countMode ? (scriptMode ? 'associated returns' : 'speaker count') : 'population share');
   get('rank-value').textContent = countMode ? (scriptMode ? 'Returns' : 'Speakers') : 'Share';
