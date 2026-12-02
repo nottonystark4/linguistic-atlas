@@ -11,13 +11,13 @@
   h2 { font:1.45rem Georgia,serif; margin:.2em 0 .6em }
   p { line-height:1.5; margin:.55em 0 }
   header p, .muted { color:#475c65 }
-  .controls { display:grid; grid-template-columns:2fr 3fr 1fr 1fr; gap:12px; margin:25px 0 14px }
+  .controls { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,3fr) minmax(0,1fr) minmax(0,1fr); gap:12px; margin:25px 0 14px }
   label { display:grid; gap:6px; font-weight:650; min-width:0 }
-  select,button { color:inherit; font:inherit; border:1px solid #adbdc0; border-radius:7px; background:white; padding:8px; min-width:0 }
+  select,button { color:inherit; font:inherit; border:1px solid #adbdc0; border-radius:7px; background:white; padding:8px; min-width:0; min-height:44px }
   button { cursor:pointer }
   .layout { display:grid; grid-template-columns:minmax(0,1.5fr) minmax(0,1fr); gap:14px }
   section,aside { border:1px solid #d3dddb; background:#fff; border-radius:12px; padding:clamp(12px,2vw,24px) }
-  .map-view { overflow:auto; max-height:78vh; background:#f1f6f4; border-radius:8px; margin:12px 0 }
+  .map-view { overflow:auto; max-height:78vh; background:#f1f6f4; border-radius:8px; margin:12px 0; overscroll-behavior-inline:contain }
   #map { display:block; width:100%; height:auto; background:white }
   .district-marker { cursor:pointer }
   .district-marker .dot { stroke:#fff; stroke-width:.6; pointer-events:none }
@@ -35,6 +35,21 @@
   th:nth-last-child(-n+2),td:nth-last-child(-n+2) { font-variant-numeric:tabular-nums }
   :focus-visible { outline:2px solid #16726d; outline-offset:3px }
   .toolbar { display:flex; flex-wrap:wrap; align-items:center; gap:8px }
+  .area-picker { margin:12px 0 }
+  .map-column { min-width:0; display:grid; gap:14px; align-content:start }
+  .charts { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px }
+  .chart { min-width:0; border:1px solid #d3dddb; border-radius:10px; padding:14px; background:#f8fbfa }
+  .chart:first-child { grid-column:1/-1 }
+  .chart h3 { margin:0 0 6px; font-size:1rem }
+  .chart p { font-size:.86rem }
+  .chart-row { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px 10px; margin:12px 0 }
+  .chart-label { min-width:0; overflow-wrap:anywhere }
+  .chart-value { white-space:nowrap; font-size:.85rem; font-variant-numeric:tabular-nums }
+  .chart-track { grid-column:1/-1; height:8px; background:#e1eae7; border-radius:10px; overflow:hidden }
+  .chart-bar { display:block; height:100%; border-radius:10px; background:#177f78 }
+  #chart-scripts .chart-bar { background:#6b5697 }
+  #chart-residence .chart-bar { background:#b86627 }
+  aside { min-width:0; overflow-wrap:anywhere }
   strong { font-variant-numeric:tabular-nums }
   #district-select { width:100% }
   table { width:100%; border-collapse:collapse; font-size:.9rem; margin:12px 0 22px }
@@ -44,7 +59,16 @@
   .bar { height:100%; background:#177f78; border-radius:4px }
   a { color:#166760 }
   footer { font-size:.88rem; margin-top:18px }
-  @media(max-width:810px) { .layout { grid-template-columns:1fr } .controls { grid-template-columns:1fr 1fr } }
+  @media(max-width:810px) {
+    .layout { grid-template-columns:minmax(0,1fr) }
+    .controls { grid-template-columns:repeat(2,minmax(0,1fr)) }
+    .map-view { max-height:65vh }
+  }
+  @media(max-width:540px) {
+    .charts { grid-template-columns:minmax(0,1fr) }
+    .toolbar { gap:6px }
+    .chart-value { font-size:.8rem }
+  }
 </style>
 <header>
   <p>Census of India 2011</p>
@@ -61,9 +85,11 @@
   <label>Measure<select id="measure"><option value="share">Population share</option><option id="count-option" value="count" selected>Associated returns</option></select></label>
 </div>
 <main class="layout">
+  <div class="map-column">
   <section aria-label="Census map">
     <h2>Map 1 · Administrative Divisions 2011</h2>
     <div class="toolbar area-switch" role="group" aria-label="Map geography"><button id="district-mode" aria-pressed="true">Districts</button><button id="state-mode" aria-pressed="false">States &amp; UTs</button></div>
+    <label class="area-picker"><span id="area-label">District</span><select id="district-select"></select></label>
     <div class="toolbar"><button id="zoom-in" aria-label="Zoom in">+</button><button id="zoom-out" aria-label="Zoom out">−</button><button id="reset">Reset view</button><button id="locate">Locate selected area</button><button id="toggle-markers" aria-pressed="true">Show markers</button><a href="census-map-1.svg" target="_blank" rel="noopener">Open original map artwork</a></div>
     <div id="map-view" class="map-view" tabindex="0" aria-label="Scrollable official Census map. Use the area selector for keyboard access to Census data.">
       <svg id="map" viewBox="0 0 842 1191" xmlns="http://www.w3.org/2000/svg" aria-label="Official Census Map 1 with interactive area markers">
@@ -77,8 +103,17 @@
     <p><a href="https://censusindia.gov.in/nada/index.php/catalog/42561">Official Census map source</a></p>
     <p id="thematic-map" hidden><a target="_blank" rel="noopener"></a></p>
   </section>
+  <section aria-labelledby="charts-title">
+    <h2 id="charts-title">Language charts</h2>
+    <p id="charts-context" class="muted"></p>
+    <div class="charts">
+      <article class="chart"><h3>Most reported mother tongues</h3><div id="chart-languages"></div></article>
+      <article class="chart"><h3>Writing-script associations</h3><p class="muted">A mother tongue can appear under multiple scripts.</p><div id="chart-scripts"></div></article>
+      <article class="chart"><h3>Rural and urban comparison</h3><div id="chart-residence"></div></article>
+    </div>
+  </section>
+  </div>
   <aside aria-label="Census area profile and ranking">
-    <label><span id="area-label">District</span><select id="district-select"></select></label>
     <div id="detail" aria-live="polite"></div>
     <h2 id="rank-title">Top districts</h2>
     <table aria-labelledby="rank-title"><thead><tr><th id="rank-area">District</th><th id="rank-value">Share</th></tr></thead><tbody id="ranking"></tbody></table>
@@ -179,6 +214,44 @@ function shareLabel(count, population) {
   if (!population) return '—';
   const share = count/population;
   return share > 0 && share < .0001 ? '<0.01%' : percent.format(share);
+}
+
+function drawChart(id, rows) {
+  const chart = get(id);
+  chart.replaceChildren();
+  if (!rows.length) {
+    element('p','No published values for this selection.',chart);
+    return;
+  }
+  for (const [label,count,population] of rows) {
+    const row = element('div','',chart);
+    row.className = 'chart-row';
+    element('span',label,row).className = 'chart-label';
+    const value = count == null ? 'No published count' : format.format(count)+' · '+shareLabel(count,population);
+    element('strong',value,row).className = 'chart-value';
+    const track = element('div','',row);
+    track.className = 'chart-track';
+    track.setAttribute('aria-hidden','true');
+    const bar = element('span','',track);
+    bar.className = 'chart-bar';
+    bar.style.width = population && count != null ? 100*count/population+'%' : '0%';
+  }
+}
+
+function renderCharts(area,index,selection,counts) {
+  const population = area.denominator[index];
+  const residenceLabel = ['All residents','Rural residents','Urban residents'][index];
+  get('charts-context').textContent = areaOption(area)+' · '+residenceLabel+' · '+format.format(population)+' people';
+  const languages = Object.entries(area.counts)
+    .filter(([code,values]) => !code.endsWith('000') && !code.endsWith('999') && values[index] > 0)
+    .sort((a,b) => b[1][index]-a[1][index] || data.labels[a[0]].localeCompare(data.labels[b[0]]))
+    .slice(0,6).map(([code,values]) => [data.labels[code],values[index],population]);
+  drawChart('chart-languages',languages);
+  drawChart('chart-scripts',districtScripts(area,index).slice(0,5).map(([label,count]) => [label,count,population]));
+  drawChart('chart-residence',[
+    ['Rural · '+selection,counts?.[1],area.denominator[1]],
+    ['Urban · '+selection,counts?.[2],area.denominator[2]]
+  ]);
 }
 
 function addHeaders(table, labels) {
@@ -315,6 +388,7 @@ function render() {
   }
   markerLayer.append(markers.get(selected).group);
   const item = areaRecords()[selected], detail = get('detail');
+  renderCharts(item,index,scriptMode ? code : label,scriptMode ? scriptCounts(item,code) : item.counts[code]);
   detail.replaceChildren();
   element('h2',item.name,detail);
   element('p',geography === 'district' ? item.state+' · District '+selected : 'Census 2011 state / UT code '+selected,detail);
