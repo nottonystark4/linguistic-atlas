@@ -40,6 +40,14 @@
   .state-overview small { grid-column:1/-1; color:#475c65 }
   .state-hit { fill:transparent; fill-rule:evenodd; pointer-events:fill; cursor:pointer }
   .state-hit:hover { fill:#177f781a }
+  #map.overlap-map #map-artwork { filter:grayscale(1) }
+  #map.overlap-map .state-hit:hover { stroke:#263f46; stroke-width:1.2; vector-effect:non-scaling-stroke }
+  .overlap-controls { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin:0 0 14px }
+  .overlap-controls[hidden] { display:none }
+  #category-control[hidden] { display:none }
+  .overlap-label { display:flex; gap:6px; align-items:center }
+  .overlap-swatch { display:inline-block; width:.8em; height:.8em; flex:0 0 auto; border-radius:50% }
+  .overlap-note { margin:8px 0 14px; font-size:.88rem }
   .map-lens { position:fixed; z-index:3; pointer-events:none; width:190px; height:190px; border:2px solid #174d53; border-radius:50%; overflow:hidden; background:#fff; box-shadow:0 5px 18px #172a3544 }
   .map-lens svg { display:block; width:100%; height:100%; background:#fff }
   #zoom-level { min-width:3.5ch; text-align:center; font-variant-numeric:tabular-nums }
@@ -103,6 +111,7 @@
   @media(max-width:540px) {
     .charts { grid-template-columns:minmax(0,1fr) }
     .section-controls { grid-template-columns:minmax(0,1fr) }
+    .overlap-controls { grid-template-columns:minmax(0,1fr) }
     .toolbar { gap:6px }
     .chart-value { font-size:.8rem }
   }
@@ -116,10 +125,15 @@
   <p class="muted">The Local Government Directory listed <strong>790 districts</strong> on 1 December 2026. The atlas keeps the 2011 boundaries so the map matches the geography of the published language counts. <a href="https://lgdirectory.gov.in/">Current district directory</a> · <a href="data-verification.html">Data verification</a></p>
 </header>
 <div class="controls">
-  <label>Map view<select id="layer"><option value="script">Writing scripts</option><option value="aggregate">Census language groups</option><option value="named">Named mother tongues</option><option value="residual">Census residual categories</option></select></label>
-  <label><span id="category-label">Writing script</span><select id="category"></select></label>
+  <label>Map view<select id="layer"><option value="overlap">Dialect overlap</option><option value="script">Writing scripts</option><option value="aggregate">Census language groups</option><option value="named">Named mother tongues</option><option value="residual">Census residual categories</option></select></label>
+  <label id="category-control"><span id="category-label">Writing script</span><select id="category"></select></label>
   <label>Residence<select id="residence"><option value="0">Total</option><option value="1">Rural</option><option value="2">Urban</option></select></label>
   <label>Measure<select id="measure"><option value="share">Population share</option><option id="count-option" value="count" selected>Associated returns</option></select></label>
+</div>
+<div id="overlap-controls" class="overlap-controls" aria-label="Compare named Census mother tongues">
+  <label><span class="overlap-label"><i class="overlap-swatch" style="background:#2969db"></i>First mother tongue</span><select id="overlap-first"></select></label>
+  <label><span class="overlap-label"><i class="overlap-swatch" style="background:#ed693d"></i>Second mother tongue</span><select id="overlap-second"></select></label>
+  <label><span class="overlap-label"><i class="overlap-swatch" style="background:#20a77e"></i>Third mother tongue</span><select id="overlap-third"></select></label>
 </div>
 <main class="layout">
   <div class="map-column">
@@ -137,6 +151,7 @@
     </div>
     <div id="state-card" class="state-card state-overview" aria-label="Selected state language overview"></div>
     <div id="map-legend" class="map-legend" aria-label="Area marker colors"></div>
+    <p id="overlap-note" class="muted overlap-note" hidden>Colors mix in proportion to the selected mother-tongue counts. Stronger color means a larger combined share of the local population. District view colors markers. The Census establishes co-occurrence within an area, rather than dialect boundaries or individual multilingualism.</p>
     <article class="coverage-card" aria-labelledby="coverage-title">
       <div id="coverage-ring" class="coverage-ring" aria-hidden="true"><strong id="coverage-percent">—</strong></div>
       <div class="coverage-copy">
@@ -222,6 +237,8 @@ const tooltip = get('map-tooltip');
 const lens = get('map-lens'), lensMap = get('lens-map');
 const percent = new Intl.NumberFormat('en-IN',{style:'percent',maximumFractionDigits:2});
 const colors = ['#f2c252','#e58c43','#d65732','#a82f4a','#68184e'];
+const comparisonInputs = ['overlap-first','overlap-second','overlap-third'].map(get);
+const comparisonColors = [[41,105,219],[237,105,61],[32,167,126]];
 const missing = '#8c9b96', zero = '#ffffff';
 const thematicPages = {
   Assamese:42, Bengali:44, Bodo:46, Dogri:48, Gujarati:50, Hindi:52,
@@ -252,9 +269,17 @@ function element(tag, text, parent) {
 
 function choices(preferredScript = 'Devanagari', preferredCategory = '') {
   const scriptMode = layer.value === 'script';
+  const overlapMode = layer.value === 'overlap';
+  get('category-control').hidden = overlapMode;
+  get('overlap-controls').hidden = !overlapMode;
+  get('overlap-note').hidden = !overlapMode;
   get('category-label').textContent = scriptMode ? 'Writing script' : 'Census category';
   get('count-option').textContent = scriptMode ? 'Associated returns' : 'Speaker count';
   get('script-note').hidden = !scriptMode;
+  if (overlapMode) {
+    render();
+    return;
+  }
   if (scriptMode) {
     category.replaceChildren(...scripts.map(script => new Option(script,script)));
     category.value = preferredScript;
@@ -271,6 +296,64 @@ function choices(preferredScript = 'Devanagari', preferredCategory = '') {
   if (preferredCategory) category.value = preferredCategory;
   else if (layer.value === 'aggregate') category.value = '021000';
   render();
+}
+
+function comparisonSelections() {
+  return comparisonInputs.flatMap((input,i) => input.value ? [{code:input.value,color:comparisonColors[i]}] : []);
+}
+
+function colorString(color,opacity = 1) {
+  return 'rgba('+color.join(',')+','+opacity+')';
+}
+
+function comparisonCounts(area, selections) {
+  const rows = selections.map(({code}) => area.counts[code]).filter(Boolean);
+  return rows.length ? [0,1,2].map(i => rows.reduce((sum,row) => sum+row[i],0)) : null;
+}
+
+function comparisonFill(area,index,selections,combined) {
+  if (!combined || !area.denominator[index]) return 'transparent';
+  const color = [0,1,2].map(channel => Math.round(selections.reduce((sum,{code,color}) =>
+    sum+color[channel]*(area.counts[code]?.[index] || 0)/combined,0)));
+  return colorString(color,.17+.59*Math.sqrt(combined/area.denominator[index]));
+}
+
+function comparisonOverview(area,index,selections,card) {
+  const list = element('ul','',card);
+  for (const {code,color} of selections) {
+    const row = element('li','',list);
+    const name = element('strong','',row);
+    element('i','',name).className = 'overlap-swatch';
+    name.firstChild.style.background = colorString(color);
+    name.append(' '+data.labels[code]);
+    const count = area.counts[code]?.[index];
+    element('span',count == null ? '—' : shareLabel(count,area.denominator[index]),row);
+    const scripts = data.scriptAssociations.entries[code]?.scripts;
+    element('small',count == null ? 'No published count' :
+      format.format(count)+' speakers'+(scripts ? ' · '+scripts.join(', ') : ''),row);
+  }
+}
+
+function configureComparison() {
+  const names = Object.entries(data.labels).filter(([code]) => !code.endsWith('000') && !code.endsWith('999'))
+    .sort((a,b) => a[1].localeCompare(b[1]) || a[0].localeCompare(b[0]));
+  const defaults = ['006102','010008','006376'];
+  comparisonInputs.forEach((input,i) => {
+    if (i>0) input.add(new Option('No comparison',''));
+    for (const [code,label] of names) input.add(new Option(label,code));
+    input.value = defaults[i];
+    input.onchange = () => {
+      refreshOptions();
+      render();
+    };
+  });
+  function refreshOptions() {
+    comparisonInputs.forEach(input => {
+      const used = new Set(comparisonInputs.filter(other=>other !== input).map(other=>other.value));
+      for (const option of input.options) option.disabled = Boolean(option.value && used.has(option.value));
+    });
+  }
+  refreshOptions();
 }
 
 function scriptCounts(district, script) {
@@ -488,10 +571,13 @@ function censusProfile(area,index,parent) {
 function render() {
   const code = category.value;
   const scriptMode = layer.value === 'script';
+  const overlapMode = layer.value === 'overlap';
+  const compared = overlapMode ? comparisonSelections() : [];
+  map.classList.toggle('overlap-map',overlapMode);
   tooltip.hidden = true;
   if (geography === 'state') stateOverview(selected,get('state-card'));
-  const label = data.labels[code], thematic = get('thematic-map');
-  const page = !scriptMode && code.endsWith('000') ? thematicPages[label] : null;
+  const label = overlapMode ? 'Selected mother tongues' : data.labels[code], thematic = get('thematic-map');
+  const page = !overlapMode && !scriptMode && code.endsWith('000') ? thematicPages[label] : null;
   thematic.hidden = !page;
   if (page) {
     thematic.firstElementChild.href = 'https://censusindia.gov.in/nada/index.php/catalog/42561/download/46187/Language_Atlas_2011.pdf#page='+page;
@@ -505,19 +591,26 @@ function render() {
   const valueLabel = value => value == null ? '—' : countMode ? format.format(value) : shareLabel(value,1);
   const values = [];
   for (const [id, district] of areas()) {
-    const count = (scriptMode ? scriptCounts(district,code) : district.counts[code])?.[index];
+    const count = (overlapMode ? comparisonCounts(district,compared) :
+      scriptMode ? scriptCounts(district,code) : district.counts[code])?.[index];
     const population = district.denominator[index];
     const value = count == null || (!countMode && !population) ? null : (countMode ? count : count/population);
     const marker = markers.get(id);
-    const fill = value == null ? missing : value === 0 ? zero : colors[thresholds.filter(limit => value >= limit).length];
+    const blended = overlapMode ? comparisonFill(district,index,compared,count) : 'transparent';
+    const fill = overlapMode && blended !== 'transparent' ? blended :
+      value == null || overlapMode ? missing : value === 0 ? zero : colors[thresholds.filter(limit => value >= limit).length];
     marker.dot.setAttribute('fill',fill);
+    if (geography === 'state') stateHitLayer.querySelector('[data-state-area="'+id+'"]').style.fill = overlapMode ? blended : '';
     marker.group.classList.toggle('selected', id === selected);
     marker.title.textContent = areaOption(district)+' · '+(value == null ? 'No published value or share unavailable' : valueLabel(value));
     if (value > 0) values.push({id,district,value});
   }
   const legend = get('map-legend');
   legend.replaceChildren();
-  for (const [color,text] of [...colors.map((color,i) => [color,ranges[i]]),[zero,'0'],[missing,'No value']]) {
+  const keys = overlapMode ?
+    [...compared.map(({code,color}) => [colorString(color),data.labels[code]]),[missing,'No positive count']] :
+    [...colors.map((color,i) => [color,ranges[i]]),[zero,'0'],[missing,'No value']];
+  for (const [color,text] of keys) {
     const key = element('span','',legend);
     element('i','',key).style.background = color;
     key.append(text);
@@ -533,7 +626,8 @@ function render() {
     shareLabel(covered,coveragePopulation)+' of mother-tongue returns are linked to a documented script ('+
       format.format(covered)+' of '+format.format(coveragePopulation)+').' :
     'No residents were recorded for this Census residence category.';
-  renderCharts(item,index,scriptMode ? code : label,scriptMode ? scriptCounts(item,code) : item.counts[code]);
+  renderCharts(item,index,scriptMode ? code : label,overlapMode ? comparisonCounts(item,compared) :
+    scriptMode ? scriptCounts(item,code) : item.counts[code]);
   renderSpeakerChart();
   detail.replaceChildren();
   element('h2',item.name,detail);
@@ -541,7 +635,12 @@ function render() {
   const population = item.denominator[index];
   element('p',['Total population','Rural population','Urban population'][index]+': '+format.format(population),detail);
   const counts = item.counts[code];
-  if (!scriptMode && counts) {
+  if (overlapMode) {
+    element('h2','Compared mother tongues',detail);
+    const block = element('div','',detail);
+    block.className = 'state-overview';
+    comparisonOverview(item,index,compared,block);
+  } else if (!scriptMode && counts) {
     element('h2',label,detail);
     const table = element('table','',detail), head = table.createTHead().insertRow();
     ['Residence','Speakers','Share'].forEach(label => element('th',label,head));
@@ -556,7 +655,8 @@ function render() {
   source.href = item.source;
   scriptDetails(item,scriptMode ? code : null,index,covered,detail);
   censusProfile(item,index,detail);
-  get('rank-title').textContent = 'Top '+(geography === 'district' ? 'districts' : 'states & UTs')+' by '+(countMode ? (scriptMode ? 'associated returns' : 'speaker count') : 'population share');
+  get('rank-title').textContent = 'Top '+(geography === 'district' ? 'districts' : 'states & UTs')+' by '+
+    (overlapMode ? 'combined ' : '')+(countMode ? (scriptMode ? 'associated returns' : 'speaker count') : 'population share');
   get('rank-value').textContent = countMode ? (scriptMode ? 'Returns' : 'Speakers') : 'Share';
   const ranking = get('ranking');
   ranking.replaceChildren();
@@ -679,6 +779,12 @@ function stateOverview(id, card) {
   element('h3',state.name,card);
   const group = ['Total','Rural','Urban'][index];
   element('p','Census 2011 · '+group+' population '+format.format(population),card);
+  if (layer.value === 'overlap') {
+    element('p','Selected mother tongues',card);
+    comparisonOverview(state,index,comparisonSelections(),card);
+    if (card === tooltip) return;
+    element('p','Leading mother tongues',card);
+  }
   const leading = Object.entries(state.counts)
     .filter(([code,counts]) => !code.endsWith('000') && !code.endsWith('999') && counts[index] > 0)
     .sort((a,b) => b[1][index]-a[1][index] || data.labels[a[0]].localeCompare(data.labels[b[0]])).slice(0,5);
@@ -699,8 +805,9 @@ function stateOverview(id, card) {
 function areaPreview(id,event) {
   if (pan?.moved || event.pointerType === 'touch') return;
   const stateMode = geography === 'state';
-  tooltip.classList.toggle('state-preview',stateMode);
-  tooltip.classList.toggle('state-overview',stateMode);
+  const overlapMode = layer.value === 'overlap';
+  tooltip.classList.toggle('state-preview',stateMode || overlapMode);
+  tooltip.classList.toggle('state-overview',stateMode || overlapMode);
   if (stateMode) {
     stateOverview(id,tooltip);
     tooltip.hidden = false;
@@ -708,6 +815,14 @@ function areaPreview(id,event) {
     return;
   }
   const district = areaRecords()[id], index = Number(residence.value);
+  if (overlapMode) {
+    tooltip.replaceChildren();
+    element('h3',areaOption(district),tooltip);
+    comparisonOverview(district,index,comparisonSelections(),tooltip);
+    tooltip.hidden = false;
+    positionTooltip(event);
+    return;
+  }
   const text = [areaOption(district)];
   if (layer.value === 'script') {
     const script = category.value, count = scriptCounts(district,script)?.[index];
@@ -884,6 +999,7 @@ get('toggle-markers').onclick = event => {
 get('translate-form').addEventListener('submit',translateHere);
 get('zoom-out').disabled = true;
 configureSpeakerChart();
+configureComparison();
 choices();
 </script>
 </html>
