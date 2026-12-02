@@ -15,8 +15,14 @@
   label { display:grid; gap:6px; font-weight:650; min-width:0 }
   select,button { color:inherit; font:inherit; border:1px solid #adbdc0; border-radius:7px; background:white; padding:8px; min-width:0; min-height:44px }
   button { cursor:pointer }
-  .layout { display:grid; grid-template-columns:minmax(0,1.75fr) minmax(0,1fr); gap:14px }
-  .layout.map-expanded { grid-template-columns:minmax(0,1fr) }
+  .layout { display:grid; grid-template-columns:minmax(0,1.75fr) minmax(0,1fr); grid-template-areas:"map profile" "extras profile"; gap:14px; align-items:start }
+  .layout.state-layout { grid-template-columns:minmax(0,1fr) minmax(0,1.75fr); grid-template-areas:"profile map" "profile extras" }
+  .layout.map-expanded { grid-template-columns:minmax(0,1fr); grid-template-areas:"map" "profile" "extras" }
+  .map-panel { grid-area:map; min-width:0 }
+  .profile-panel { grid-area:profile }
+  .population-summary { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; margin:10px 0 }
+  .population-summary div { min-width:0; padding:6px; background:#f0f6f4; border-radius:5px; font-size:.8rem }
+  .population-summary dd { margin:0; font-weight:650 }
   section,aside { border:1px solid #d3dddb; background:#fff; border-radius:12px; padding:clamp(12px,2vw,24px) }
   .map-view { overflow:auto; max-height:78vh; background:#f1f6f4; border-radius:8px; margin:12px 0; overscroll-behavior-inline:contain }
   .map-view.is-panning, .map-view.is-panning * { cursor:grabbing; user-select:none }
@@ -30,9 +36,7 @@
   .map-legend { display:flex; flex-wrap:wrap; gap:5px 11px; font-size:.85rem }
   .map-legend i { display:inline-block; width:.75em; height:.75em; margin-right:.3em; border:1px solid #82958e; border-radius:50% }
   .map-tooltip { position:fixed; z-index:2; pointer-events:none; max-width:min(320px,calc(100vw - 24px)); padding:10px 13px; background:#142e32; color:white; border-radius:7px; font-size:.86rem; white-space:pre-line }
-  .map-tooltip.state-preview,.state-card { background:#fff; color:#172a35; border:1px solid #c9dbd7; border-radius:8px; padding:12px }
-  .map-tooltip.state-preview { width:min(340px,calc(100vw - 24px)); box-shadow:0 5px 18px #172a3533; white-space:normal }
-  .state-card { margin:12px 0; background:#f8fbfa }
+  .map-tooltip.state-preview { background:#fff; color:#172a35; border:1px solid #c9dbd7; border-radius:8px; padding:12px; width:min(340px,calc(100vw - 24px)); box-shadow:0 5px 18px #172a3533; white-space:normal }
   .state-overview h3 { margin:0 0 4px; font-size:1rem }
   .state-overview p { margin:0; font-size:.8rem }
   .state-overview ul { display:grid; gap:6px; list-style:none; margin:8px 0 0; padding:0 }
@@ -58,7 +62,7 @@
   :focus-visible { outline:2px solid #16726d; outline-offset:3px }
   .toolbar { display:flex; flex-wrap:wrap; align-items:center; gap:8px }
   .area-picker { margin:12px 0 }
-  .map-column { min-width:0; display:grid; gap:14px; align-content:start }
+  .map-extras { grid-area:extras; min-width:0; display:grid; gap:14px; align-content:start }
   .charts { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px }
   .chart { min-width:0; border:1px solid #d3dddb; border-radius:10px; padding:14px; background:#f8fbfa }
   .chart:first-child { grid-column:1/-1 }
@@ -101,7 +105,7 @@
   a { color:#166760 }
   footer { font-size:.88rem; margin-top:18px }
   @media(max-width:810px) {
-    .layout { grid-template-columns:minmax(0,1fr) }
+    .layout,.layout.state-layout { grid-template-columns:minmax(0,1fr); grid-template-areas:"map" "profile" "extras" }
     .controls { grid-template-columns:repeat(2,minmax(0,1fr)) }
     .map-view { max-height:65vh }
   }
@@ -135,8 +139,7 @@
 </div>
 </details>
 <main class="layout">
-  <div class="map-column">
-  <section aria-label="Census map">
+  <section class="map-panel" aria-label="Census map">
     <h2>Map 1 · Administrative Divisions 2011</h2>
     <div class="toolbar area-switch" role="group" aria-label="Map geography"><button id="district-mode" aria-pressed="false">Districts</button><button id="state-mode" aria-pressed="true">States &amp; UTs</button></div>
     <label class="area-picker"><span id="area-label">District</span><select id="district-select"></select></label>
@@ -148,7 +151,6 @@
         <g id="district-markers"></g>
       </svg>
     </div>
-    <div id="state-card" class="state-card state-overview" aria-label="Selected state language overview"></div>
     <div id="map-legend" class="map-legend" aria-label="Area marker colors"></div>
     <p id="symbol-note" class="muted" hidden>Each symbol shows the script linked to the most reported mother-tongue returns in that area. Script use was not measured by the Census.</p>
     <article class="coverage-card" aria-labelledby="coverage-title">
@@ -164,6 +166,15 @@
     <p><a href="https://censusindia.gov.in/nada/index.php/catalog/42561">Official Census map source</a></p>
     <p id="thematic-map" hidden><a target="_blank" rel="noopener"></a></p>
   </section>
+  <aside class="profile-panel" aria-label="Census area profile and ranking">
+    <div id="detail" aria-label="Complete Census profile" aria-live="polite" tabindex="0"></div>
+    <h2 id="rank-title">Area ranking</h2>
+    <table aria-labelledby="rank-title"><thead><tr><th id="rank-area">District</th><th id="rank-value">Share</th></tr></thead><tbody id="ranking"></tbody></table>
+    <p><a href="district-language-counts.csv" download>Download the district data (CSV)</a></p>
+    <p><a href="district-script-associations.csv" download>Download district script associations and source counts (CSV)</a></p>
+    <p><a href="research-paper.html">Read the research paper</a></p>
+  </aside>
+  <div class="map-extras">
   <section aria-labelledby="charts-title">
     <h2 id="charts-title">Language charts</h2>
     <p id="charts-context" class="muted"></p>
@@ -199,14 +210,6 @@
     </form>
   </section>
   </div>
-  <aside aria-label="Census area profile and ranking">
-    <div id="detail" aria-label="Complete Census profile" aria-live="polite" tabindex="0"></div>
-    <h2 id="rank-title">Top districts</h2>
-    <table aria-labelledby="rank-title"><thead><tr><th id="rank-area">District</th><th id="rank-value">Share</th></tr></thead><tbody id="ranking"></tbody></table>
-    <p><a href="district-language-counts.csv" download>Download the district data (CSV)</a></p>
-    <p><a href="district-script-associations.csv" download>Download district script associations and source counts (CSV)</a></p>
-    <p><a href="research-paper.html">Read the research paper</a></p>
-  </aside>
 </main>
 <div id="map-tooltip" class="map-tooltip" aria-hidden="true" hidden></div>
 <div id="map-lens" class="map-lens" aria-hidden="true" hidden>
@@ -449,7 +452,7 @@ function associationNote(container, entry, selectedScript) {
   const notes = [...alternatives,...(entry.historical || []).map(script => script+' (historical)')];
   const info = element('div','',container);
   const [label,url] = data.scriptAssociations.sources[entry.source];
-  const source = element('a','Script source',element('small',notes.length ? notes.join(', ')+' · ' : '',info));
+  const source = element('a','Script source',element('small',notes.length ? 'Scripts: '+notes.join(', ')+' · ' : '',info));
   source.href = url;
   source.title = label;
 }
@@ -540,7 +543,6 @@ function render() {
   const overview = isDefault || symbols;
   const visibleScripts = new Set();
   tooltip.hidden = true;
-  if (geography === 'state') stateOverview(selected,get('state-card'));
   const label = overview ? 'All residents' : data.labels[code], thematic = get('thematic-map');
   const page = !overview && !scriptMode && code.endsWith('000') ? thematicPages[label] : null;
   thematic.hidden = !page;
@@ -612,8 +614,13 @@ function render() {
   detail.replaceChildren();
   element('h2',item.name,detail);
   element('p',geography === 'district' ? item.state+' · District '+selected : 'Census 2011 state / UT code '+selected,detail);
-  const population = item.denominator[index];
-  element('p',['Total population','Rural population','Urban population'][index]+': '+format.format(population),detail);
+  const populations = element('dl','',detail);
+  populations.className = 'population-summary';
+  ['Total population','Rural','Urban'].forEach((name,i) => {
+    const value = element('div','',populations);
+    element('dt',name,value);
+    element('dd',format.format(item.denominator[i]),value);
+  });
   const counts = item.counts[code];
   if (!overview && !scriptMode && counts) {
     element('h2',label,detail);
@@ -628,8 +635,8 @@ function render() {
   } else if (!overview && !scriptMode) element('p','This area has no published row for the selected category.',detail);
   const source = element('a','Official C-16 source workbook record',detail);
   source.href = item.source;
-  scriptDetails(item,scriptMode ? code : null,index,covered,detail);
   censusProfile(item,index,detail);
+  scriptDetails(item,scriptMode ? code : null,index,covered,detail);
   get('rank-title').textContent = 'Top '+(geography === 'district' ? 'districts' : 'states & UTs')+' by '+
     (isDefault ? 'population' : countMode ? (scriptMode || symbols ? 'associated returns' : 'speaker count') : 'population share');
   get('rank-value').textContent = isDefault ? 'Population' : countMode ? (scriptMode || symbols ? 'Returns' : 'Speakers') : 'Share';
@@ -651,9 +658,11 @@ function render() {
 }
 
 function chooseArea(id) {
+  const changed = selected !== id;
   selectDistrict.value = selected = id;
   if (geography === 'district') lastDistrict = id;
   render();
+  if (changed) get('detail').scrollTop = 0;
 }
 
 function areaOption(area) {
@@ -668,7 +677,7 @@ function configureGeography() {
   get('rank-area').textContent = areaType();
   get('locate').textContent = districtMode ? 'Locate selected district' : 'Locate selected state / UT';
   get('toggle-lens').hidden = !districtMode;
-  get('state-card').hidden = districtMode;
+  document.querySelector('.layout').classList.toggle('state-layout',!districtMode);
   stateHitLayer.replaceChildren();
   if (!districtMode) {
     for (const [id,paths] of Object.entries(data.stateHitAreas)) {
@@ -801,7 +810,10 @@ function bindMapArea(target,id) {
   target.addEventListener('pointerenter',event => areaPreview(id,event));
   target.addEventListener('pointermove',positionTooltip);
   target.addEventListener('pointerleave',() => {tooltip.hidden = true;});
-  target.addEventListener('click',() => chooseArea(id));
+  target.addEventListener('click',() => {
+    chooseArea(id);
+    if (matchMedia('(max-width:810px)').matches) get('detail').scrollIntoView({block:'start'});
+  });
 }
 
 function configureMapNavigation() {
@@ -872,7 +884,7 @@ function addMarker(id) {
   group.append(title,hit,dot,glyph);
   bindMapArea(group,id);
   markerLayer.append(group);
-  markers.set(id,{group,title,dot});
+  markers.set(id,{group,title,dot,glyph});
 }
 
 async function translateHere(event) {
