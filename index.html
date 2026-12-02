@@ -15,7 +15,8 @@
   label { display:grid; gap:6px; font-weight:650; min-width:0 }
   select,button { color:inherit; font:inherit; border:1px solid #adbdc0; border-radius:7px; background:white; padding:8px; min-width:0; min-height:44px }
   button { cursor:pointer }
-  .layout { display:grid; grid-template-columns:minmax(0,1.5fr) minmax(0,1fr); gap:14px }
+  .layout { display:grid; grid-template-columns:minmax(0,1.75fr) minmax(0,1fr); gap:14px }
+  .layout.map-expanded { grid-template-columns:minmax(0,1fr) }
   section,aside { border:1px solid #d3dddb; background:#fff; border-radius:12px; padding:clamp(12px,2vw,24px) }
   .map-view { overflow:auto; max-height:78vh; background:#f1f6f4; border-radius:8px; margin:12px 0; overscroll-behavior-inline:contain }
   #map { display:block; width:100%; height:auto; background:white }
@@ -28,6 +29,10 @@
   .map-legend { display:flex; flex-wrap:wrap; gap:5px 11px; font-size:.85rem }
   .map-legend i { display:inline-block; width:.75em; height:.75em; margin-right:.3em; border:1px solid #82958e; border-radius:50% }
   .map-tooltip { position:fixed; z-index:2; pointer-events:none; max-width:min(320px,calc(100vw - 24px)); padding:10px 13px; background:#142e32; color:white; border-radius:7px; font-size:.86rem; white-space:pre-line }
+  .map-lens { position:fixed; z-index:3; pointer-events:none; width:190px; height:190px; border:2px solid #174d53; border-radius:50%; overflow:hidden; background:#fff; box-shadow:0 5px 18px #172a3544 }
+  .map-lens svg { display:block; width:100%; height:100%; background:#fff }
+  #zoom-level { min-width:3.5ch; text-align:center; font-variant-numeric:tabular-nums }
+  button[aria-pressed="true"].map-tool { background:#eef5f3; border-color:#177f78 }
   .script-note { padding:8px 11px; background:#eef5f3; border-radius:6px; color:#314e52 }
   details { margin:12px 0; padding:8px 0; border-top:1px solid #dde5e3 }
   summary { cursor:pointer; font-weight:650 }
@@ -62,6 +67,9 @@
   .translate-selects { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px }
   textarea { width:100%; padding:10px; resize:vertical; font:inherit; color:inherit; border:1px solid #adbdc0; border-radius:7px; background:white }
   .translate-form button { justify-self:start; background:#174d53; color:white; border-color:#174d53 }
+  .translate-form #translate-google { background:white; color:#174d53 }
+  .translation-result { display:block; padding:12px; border-radius:8px; background:#eef5f3; white-space:pre-wrap; overflow-wrap:anywhere }
+  .translation-result[hidden] { display:none }
   aside { min-width:0; overflow-wrap:anywhere }
   @media(min-width:811px) {
     #detail { max-height:64vh; overflow:auto; padding:0 10px 0 2px; scrollbar-gutter:stable }
@@ -80,6 +88,7 @@
     .controls { grid-template-columns:repeat(2,minmax(0,1fr)) }
     .map-view { max-height:65vh }
   }
+  @media (hover:none) { #toggle-lens { display:none } }
   @media(max-width:540px) {
     .charts { grid-template-columns:minmax(0,1fr) }
     .section-controls { grid-template-columns:minmax(0,1fr) }
@@ -107,10 +116,10 @@
     <h2>Map 1 · Administrative Divisions 2011</h2>
     <div class="toolbar area-switch" role="group" aria-label="Map geography"><button id="district-mode" aria-pressed="true">Districts</button><button id="state-mode" aria-pressed="false">States &amp; UTs</button></div>
     <label class="area-picker"><span id="area-label">District</span><select id="district-select"></select></label>
-    <div class="toolbar"><button id="zoom-in" aria-label="Zoom in">+</button><button id="zoom-out" aria-label="Zoom out">−</button><button id="reset">Reset view</button><button id="locate">Locate selected area</button><button id="toggle-markers" aria-pressed="true">Show markers</button><a href="census-map-1.svg" target="_blank" rel="noopener">Open original map artwork</a></div>
+    <div class="toolbar"><button id="zoom-out" aria-label="Zoom out">−</button><output id="zoom-level" aria-label="Map zoom">100%</output><button id="zoom-in" aria-label="Zoom in">+</button><button id="reset">Reset view</button><button id="locate">Locate selected area</button><button id="toggle-lens" class="map-tool" aria-pressed="true">Hover lens</button><button id="toggle-wide" class="map-tool" aria-pressed="false">Wide map</button><button id="toggle-markers" aria-pressed="true">Show markers</button><a href="census-map-1.svg" target="_blank" rel="noopener">Open original map artwork</a></div>
     <div id="map-view" class="map-view" tabindex="0" aria-label="Scrollable official Census map. Use the area selector for keyboard access to Census data.">
       <svg id="map" viewBox="0 0 842 1191" xmlns="http://www.w3.org/2000/svg" aria-label="Official Census Map 1 with interactive area markers">
-        <image href="census-map-1.svg" width="842" height="1191"></image>
+        <image id="map-artwork" href="census-map-1.svg" width="842" height="1191"></image>
         <g id="district-markers"></g>
       </svg>
     </div>
@@ -123,7 +132,7 @@
         <p id="coverage-counts"></p>
       </div>
     </article>
-    <p class="muted">Hover over a marker for a preview or select it for the full C-16 profile. Borders come from the official <em>Language Atlas of India</em>, printed page 3 (PDF page 18).</p>
+    <p class="muted">Move the pointer over the map to magnify it. Select a marker for the full C-16 profile. Borders come from the official <em>Language Atlas of India</em>, printed page 3 (PDF page 18).</p>
     <p id="script-note" class="script-note">Shares use the selected area population: total, rural, or urban. Script counts group reported mother tongues by documented writing scripts and can overlap. Census 2011 did not ask which scripts people use.</p>
     <p><a href="https://censusindia.gov.in/nada/index.php/catalog/42561">Official Census map source</a></p>
     <p id="thematic-map" hidden><a target="_blank" rel="noopener"></a></p>
@@ -148,15 +157,17 @@
   </section>
   <section aria-labelledby="translate-title">
     <h2 id="translate-title">Translate a phrase</h2>
-    <p class="muted">Open a translation in Google Translate. Your text is sent to Google when you submit.</p>
-    <form class="translate-form" action="https://translate.google.com/" method="get" target="_blank" rel="noopener noreferrer">
+    <p class="muted">Translate here on supported desktop browsers. Google Translate opens a separate tab and receives your text only when you choose that option.</p>
+    <form id="translate-form" class="translate-form" action="https://translate.google.com/" method="get" target="_blank" rel="noopener noreferrer">
       <div class="translate-selects">
         <label>From<select id="translate-source" name="sl"><option value="auto">Detect language</option><option value="as">Assamese</option><option value="bn">Bengali</option><option value="bho">Bhojpuri</option><option value="en">English</option><option value="gu">Gujarati</option><option value="hi">Hindi</option><option value="kn">Kannada</option><option value="mai">Maithili</option><option value="ml">Malayalam</option><option value="mr">Marathi</option><option value="mni-Mtei">Meitei (Manipuri)</option><option value="lus">Mizo</option><option value="ne">Nepali</option><option value="or">Odia</option><option value="pa">Punjabi</option><option value="ta">Tamil</option><option value="te">Telugu</option><option value="ur">Urdu</option><option value="zh-CN">Chinese (Simplified)</option></select></label>
         <label>To<select name="tl"><option value="en">English</option><option value="hi">Hindi</option><option value="zh-CN">Chinese (Simplified)</option></select></label>
       </div>
       <label>Text to translate<textarea name="text" rows="3" maxlength="1500" required></textarea></label>
       <input type="hidden" name="op" value="translate">
-      <button type="submit">Open in Google Translate</button>
+      <div class="toolbar"><button type="submit" id="translate-inline">Translate here</button><button type="submit" id="translate-google">Open in Google Translate</button></div>
+      <p id="translation-status" class="muted" role="status" hidden></p>
+      <output id="translation-result" class="translation-result" aria-live="polite" hidden></output>
     </form>
   </section>
   </div>
@@ -170,6 +181,9 @@
   </aside>
 </main>
 <div id="map-tooltip" class="map-tooltip" aria-hidden="true" hidden></div>
+<div id="map-lens" class="map-lens" aria-hidden="true" hidden>
+  <svg id="lens-map" viewBox="0 0 100 100"><use href="#map-artwork"></use><use id="lens-markers" href="#district-markers"></use></svg>
+</div>
 <footer class="muted">
   <p>All counts come from the 35 state and union territory Census 2011 C-16 workbooks published by the Office of the Registrar General &amp; Census Commissioner, India. The district sums match the national workbook by category for total, rural and urban counts. Each district links to its official workbook record.</p>
   <p>The atlas displays named mother tongues as published in C-16. It displays dialect-specific counts only where an official source publishes a corresponding category and count. The Linguistic Survey of India supplies separate descriptive evidence.</p>
@@ -191,6 +205,7 @@ const scripts = [...new Set(scriptEntries.flatMap(([,entry]) => entry.scripts))]
 const codesByScript = new Map(scripts.map(script => [script,
   scriptEntries.filter(([,entry]) => entry.scripts.includes(script)).map(([code]) => code)]));
 const tooltip = get('map-tooltip');
+const lens = get('map-lens'), lensMap = get('lens-map');
 const percent = new Intl.NumberFormat('en-IN',{style:'percent',maximumFractionDigits:2});
 const colors = ['#f2c252','#e58c43','#d65732','#a82f4a','#68184e'];
 const missing = '#8c9b96', zero = '#ffffff';
@@ -585,10 +600,38 @@ function switchGeography(next) {
   render();
 }
 
-function zoom(next) {
+function mapCenter() {
+  return [(mapView.scrollLeft+mapView.clientWidth/2)*842/map.offsetWidth,
+    (mapView.scrollTop+mapView.clientHeight/2)*1191/map.offsetHeight];
+}
+
+function centerMap([x,y]) {
+  mapView.scrollTo(x*map.offsetWidth/842-mapView.clientWidth/2, y*map.offsetHeight/1191-mapView.clientHeight/2);
+}
+
+function zoom(next, center = mapCenter()) {
   tooltip.hidden = true;
+  lens.hidden = true;
   scale = Math.min(8,Math.max(1,next));
   map.style.width = (scale*100)+'%';
+  get('zoom-level').textContent = Math.round(scale*100)+'%';
+  get('zoom-out').disabled = scale === 1;
+  get('zoom-in').disabled = scale === 8;
+  centerMap(center);
+}
+
+function updateLens(event) {
+  if (event.pointerType !== 'mouse' || get('toggle-lens').getAttribute('aria-pressed') !== 'true') return;
+  const bounds = map.getBoundingClientRect();
+  const x = (event.clientX-bounds.left)*842/bounds.width;
+  const y = (event.clientY-bounds.top)*1191/bounds.height;
+  lens.hidden = false;
+  const diameter = lens.clientWidth*842/(bounds.width*3.2);
+  lensMap.setAttribute('viewBox',[x-diameter/2,y-diameter/2,diameter,diameter].join(' '));
+  const width = lens.offsetWidth, height = lens.offsetHeight;
+  const left = event.clientX-width-20;
+  lens.style.left = Math.max(6,Math.min(left >= 6 ? left : event.clientX+20,innerWidth-width-6))+'px';
+  lens.style.top = Math.max(6,Math.min(event.clientY-height/2,innerHeight-height-6))+'px';
 }
 
 function positionTooltip(event) {
@@ -635,25 +678,92 @@ function addMarker(id) {
   markers.set(id,{group,title,dot});
 }
 
+async function translateHere(event) {
+  if (event.submitter?.id === 'translate-google') return;
+  event.preventDefault();
+  const {sl,tl,text} = event.currentTarget.elements;
+  const status = get('translation-status'), result = get('translation-result');
+  const button = get('translate-inline');
+  const phrase = text.value.trim();
+  result.hidden = true;
+  status.hidden = false;
+  if (!phrase) {
+    status.textContent = 'Enter a phrase to translate.';
+    return;
+  }
+  if (sl.value === 'auto') {
+    status.textContent = 'Choose a source language to translate here. Google Translate can detect the source in its own tab.';
+    return;
+  }
+  if (!globalThis.Translator) {
+    status.textContent = 'This browser has no built-in translator. Open Google Translate to continue.';
+    return;
+  }
+  const browserCode = code => code === 'zh-CN' ? 'zh' : code;
+  const options = {sourceLanguage:browserCode(sl.value),targetLanguage:browserCode(tl.value)};
+  let translator;
+  button.disabled = true;
+  status.textContent = 'Checking the browser translator…';
+  try {
+    if (options.sourceLanguage === options.targetLanguage) {
+      result.textContent = phrase;
+    } else {
+      if (await Translator.availability(options) === 'unavailable') {
+        status.textContent = 'This language pair is unavailable in your browser. Try Google Translate.';
+        return;
+      }
+      translator = await Translator.create({...options,monitor(monitor) {
+        monitor.addEventListener('downloadprogress',progress => {
+          status.textContent = 'Downloading translation support · '+Math.round(progress.loaded*100)+'%';
+        });
+      }});
+      status.textContent = 'Translating…';
+      result.textContent = await translator.translate(phrase);
+    }
+    result.hidden = false;
+    status.textContent = 'Translation';
+  } catch {
+    status.textContent = 'The browser could not complete this translation. Try again or open Google Translate.';
+  } finally {
+    translator?.destroy();
+    button.disabled = false;
+  }
+}
+
 configureGeography();
 selectDistrict.onchange = () => chooseArea(selectDistrict.value);
 get('district-mode').onclick = () => switchGeography('district');
 get('state-mode').onclick = () => switchGeography('state');
-mapView.addEventListener('scroll',() => {tooltip.hidden = true;});
+mapView.addEventListener('scroll',() => {tooltip.hidden = lens.hidden = true;});
+map.addEventListener('pointermove',updateLens);
+map.addEventListener('pointerleave',() => {lens.hidden = true;});
 layer.onchange = () => choices();
 for (const input of [category,residence,measure]) input.onchange = render;
 get('zoom-in').onclick = () => zoom(scale*1.6);
 get('zoom-out').onclick = () => zoom(scale/1.6);
 get('reset').onclick = () => { zoom(1); mapView.scrollTo(0,0); };
 get('locate').onclick = () => {
-  zoom(Math.max(scale,2.5));
-  const [x,y] = areaPositions()[selected], bounds = map.getBoundingClientRect();
-  mapView.scrollTo(x*bounds.width/842-mapView.clientWidth/2, y*bounds.height/1191-mapView.clientHeight/2);
+  zoom(Math.max(scale,2.5),areaPositions()[selected]);
+};
+get('toggle-lens').onclick = event => {
+  const button = event.currentTarget;
+  button.setAttribute('aria-pressed',String(button.getAttribute('aria-pressed') !== 'true'));
+  lens.hidden = true;
+};
+get('toggle-wide').onclick = event => {
+  const center = mapCenter(), expanded = document.querySelector('.layout').classList.toggle('map-expanded');
+  event.currentTarget.setAttribute('aria-pressed',String(expanded));
+  event.currentTarget.textContent = expanded ? 'Side-by-side view' : 'Wide map';
+  tooltip.hidden = lens.hidden = true;
+  centerMap(center);
 };
 get('toggle-markers').onclick = event => {
   const hidden = map.classList.toggle('hide-markers');
   event.currentTarget.setAttribute('aria-pressed',String(!hidden));
+  get('lens-markers').style.display = hidden ? 'none' : '';
 };
+get('translate-form').addEventListener('submit',translateHere);
+get('zoom-out').disabled = true;
 configureSpeakerChart();
 choices();
 </script>
