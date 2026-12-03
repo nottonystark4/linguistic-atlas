@@ -12,6 +12,23 @@
   h2 { font:1.45rem Georgia,serif; margin:.2em 0 .6em }
   p { line-height:1.5; margin:.55em 0 }
   header p, .muted { color:#475c65 }
+  .atlas-hero { background:linear-gradient(120deg,#142e38,#1b4a4d); border-radius:14px; padding:clamp(16px,3vw,34px); color:#fff; margin-bottom:14px }
+  .atlas-hero p,.atlas-hero a { color:#e0f1ef }
+  .atlas-hero .byline { color:#174d53 }
+  .hero-navigation { display:flex; flex-wrap:wrap; align-items:end; gap:10px 24px; margin-top:16px }
+  .hero-menu { margin:0; padding:0; border:0 }
+  .hero-menu nav { display:flex; flex-wrap:wrap; gap:8px 16px; align-items:center }
+  .hero-picker { flex:1 1 320px; min-width:0 }
+  .hero-picker form { display:flex; gap:8px }
+  .hero-picker select { width:100%; flex:1 }
+  .hero-picker button { color:#174d53; background:#d9ede8; white-space:nowrap }
+  @media(min-width:701px) { .hero-menu summary { display:none } }
+  @media(max-width:700px) {
+    .hero-navigation { align-items:start }
+    .hero-menu summary { display:inline-block; padding:7px 12px; border:1px solid #94bab7; border-radius:7px }
+    .hero-menu summary::before { content:"☰ "; }
+    .hero-menu nav { margin-top:8px }
+  }
   .controls { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,3fr) minmax(0,1fr) minmax(0,1fr); gap:12px; margin:25px 0 14px }
   label { display:grid; gap:6px; font-weight:650; min-width:0 }
   select,button { color:inherit; font:inherit; border:1px solid #adbdc0; border-radius:7px; background:white; padding:8px; min-width:0; min-height:44px }
@@ -124,13 +141,26 @@
     .chart-value { font-size:.8rem }
   }
 </style>
-<header>
+<header class="atlas-hero">
   <p>Census of India 2011</p>
   <h1>India’s Linguistic Atlas</h1>
   <p>Explore where India’s mother tongues were reported in Census 2011. Select a district, state, or union territory to see speaker counts, shares of the local population, and the documented writing scripts associated with selected mother tongues. Switch between total, rural, and urban populations to compare patterns.</p>
   <p class="byline"><strong>Created by Satish Chandravat</strong></p>
   <p class="muted">The atlas covers <strong>640 districts across 35 states and union territories</strong> using Census 2011 boundaries. On this map, Telangana is part of Andhra Pradesh and Ladakh is part of Jammu &amp; Kashmir.</p>
   <p class="muted">The Local Government Directory listed <strong>790 districts</strong> on 1 December 2026. The atlas keeps the 2011 boundaries so the map matches the geography of the published language counts. <a href="https://lgdirectory.gov.in/">Current district directory</a> · <a href="data-verification.html">Data verification</a></p>
+  <div class="hero-navigation">
+    <details class="hero-menu" id="hero-menu" open>
+      <summary>Menu</summary>
+      <nav aria-label="Main navigation"><a href="#atlas-map">Map</a><a href="language-history.html">Language histories</a><a href="disclaimer.html">Disclaimer</a></nav>
+    </details>
+    <div class="hero-picker">
+      <label for="hero-language">Find a language profile</label>
+      <form action="language-history.html" method="get">
+        <select id="hero-language" name="code" required></select>
+        <button type="submit">Open profile</button>
+      </form>
+    </div>
+  </div>
 </header>
 <div class="toolbar map-modes" role="group" aria-label="Map display">
   <button id="default-map" class="map-tool" aria-pressed="true" type="button">Default map</button>
@@ -153,7 +183,7 @@
 </div>
 </details>
 <main class="layout">
-  <section class="map-panel" aria-label="Census map">
+  <section id="atlas-map" class="map-panel" aria-label="Census map">
     <h2>Map 1 · Administrative Divisions 2011</h2>
     <div class="toolbar area-switch" role="group" aria-label="Map geography"><button id="district-mode" aria-pressed="false">Districts</button><button id="state-mode" aria-pressed="true">States &amp; UTs</button></div>
     <label class="area-picker"><span id="area-label">District</span><select id="district-select"></select></label>
@@ -452,6 +482,19 @@ function configureSpeakerChart() {
   };
 }
 
+function configureHero() {
+  const dropdown = get('hero-language');
+  const entries = Object.entries(data.labels).filter(([code]) => !code.endsWith('000') && !code.endsWith('999'))
+    .sort((a,b) => a[1].localeCompare(b[1]) || a[0].localeCompare(b[0]));
+  dropdown.add(new Option('Choose a named mother tongue',''));
+  for (const [code,label] of entries) dropdown.add(new Option(label+' · '+code,code));
+  const desktop = matchMedia('(min-width:701px)');
+  const menu = get('hero-menu');
+  const adapt = () => { menu.open = desktop.matches; };
+  desktop.addEventListener('change',adapt);
+  adapt();
+}
+
 function addHeaders(table, labels) {
   const row = table.createTHead().insertRow();
   for (const label of labels) element('th',label,row);
@@ -543,8 +586,9 @@ function censusProfile(area,index,parent) {
     addHeaders(table,['Census category','Count','Share']);
     for (const [code,counts] of rows) {
       const row = table.insertRow();
-      const name = element('td',data.labels[code],row);
+      const name = element('td',open ? '' : data.labels[code],row);
       if (open) {
+        element('a',data.labels[code],name).href = 'language-history.html?code='+encodeURIComponent(code);
         associationNote(name,data.scriptAssociations.entries[code]);
         glottologNote(name,code);
       }
@@ -1023,6 +1067,7 @@ get('toggle-markers').onclick = event => {
 get('translate-form').addEventListener('submit',translateHere);
 get('zoom-out').disabled = true;
 configureSpeakerChart();
+configureHero();
 choices();
 </script>
 </html>

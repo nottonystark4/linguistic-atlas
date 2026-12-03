@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="author" content="Satish Chandravat">
+<title>Language histories · India’s Linguistic Atlas</title>
+<style>
+  :root { color-scheme:light; font:16px/1.55 system-ui,sans-serif; color:#172a35; background:#edf1f0 }
+  * { box-sizing:border-box }
+  body { max-width:1080px; margin:auto; padding:clamp(12px,3vw,36px) }
+  header { background:#142e38; color:#fff; border-radius:14px; padding:clamp(18px,4vw,36px) }
+  header a { color:#d0ede8 }
+  nav { display:flex; flex-wrap:wrap; gap:10px 22px }
+  h1,h2 { font-family:Georgia,serif; line-height:1.15 }
+  h1 { font-size:clamp(2rem,6vw,3.3rem); margin:.35em 0 }
+  h2 { font-size:1.5rem; margin:.2em 0 .5em }
+  h3 { margin:.8em 0 .25em }
+  p { margin:.45em 0 }
+  form { margin:16px 0; display:grid; gap:7px; max-width:600px }
+  .picker { display:flex; gap:8px; align-items:stretch }
+  select,button { min-height:44px; min-width:0; border:1px solid #b6c8c6; border-radius:7px; padding:8px; font:inherit }
+  select { flex:1 }
+  button { cursor:pointer; background:#d6ece7; color:#173e42 }
+  main { display:grid; grid-template-columns:minmax(0,1.65fr) minmax(0,1fr); gap:14px; margin:14px 0 }
+  .column { display:grid; gap:14px; align-content:start; min-width:0 }
+  section { background:#fff; border:1px solid #d3dddb; border-radius:10px; padding:clamp(12px,2vw,20px); overflow-wrap:anywhere }
+  table { width:100%; border-collapse:collapse; font-size:.92rem }
+  th,td { padding:6px 3px; text-align:left; border-bottom:1px solid #dfe7e5 }
+  td:last-child,th:last-child { text-align:right; font-variant-numeric:tabular-nums }
+  a { color:#166760 }
+  .muted { color:#4e6269; font-size:.92rem }
+  @media(max-width:720px) { main { grid-template-columns:minmax(0,1fr) } }
+</style>
+<header>
+  <nav aria-label="Main navigation"><a href="index.html">Atlas map</a><a href="disclaimer.html">Disclaimer and sources</a></nav>
+  <h1>Language histories</h1>
+  <p>Explore the Census mother-tongue profiles, documented writing scripts and selected histories.</p>
+  <p><strong>Created by Satish Chandravat</strong></p>
+  <form action="language-history.html" method="get">
+    <label for="profile-choice">Choose a mother tongue</label>
+    <div class="picker"><select id="profile-choice" name="code" required></select><button type="submit">Open profile</button></div>
+    <p id="profile-count"></p>
+  </form>
+</header>
+<main>
+  <div class="column">
+    <section aria-labelledby="profile-title"><h2 id="profile-title">Mother tongue</h2><p id="profile-context" class="muted"></p><div id="profile-scripts"></div></section>
+    <section aria-labelledby="history-title"><h2 id="history-title">History and documentation</h2><div id="profile-history"></div></section>
+    <section aria-labelledby="people-title"><h2 id="people-title">People associated with the language</h2><div id="profile-people"></div></section>
+  </div>
+  <div class="column">
+    <section aria-labelledby="census-title"><h2 id="census-title">Census 2011 speakers</h2><div id="profile-counts"></div></section>
+    <section aria-labelledby="areas-title"><h2 id="areas-title">States and UTs with the most speakers</h2><div id="profile-areas"></div></section>
+  </div>
+</main>
+<footer class="muted"><p>Figures represent reported mother tongue in 2011. <a href="disclaimer.html">Read the disclaimer and sources</a>.</p></footer>
+<script src="language-profile-data.js"></script>
+<script>
+const get = id => document.getElementById(id);
+const format = new Intl.NumberFormat('en-IN');
+const catalogue = Object.entries(languageProfiles).sort((a,b) => a[1].name.localeCompare(b[1].name) || a[0].localeCompare(b[0]));
+const requested = new URLSearchParams(location.search).get('code');
+const known = requested && Object.hasOwn(languageProfiles,requested);
+const code = known ? requested : '006102';
+const profile = languageProfiles[code];
+
+function append(parent,tag,text) {
+  const node = document.createElement(tag);
+  node.textContent = text;
+  parent.append(node);
+  return node;
+}
+
+function link(parent,label,url) {
+  append(parent,'a',label).href = url;
+}
+
+function table(parent,columns,rows) {
+  const table = append(parent,'table','');
+  const header = table.createTHead().insertRow();
+  for (const column of columns) append(header,'th',column);
+  const body = table.createTBody();
+  for (const [label,count,url] of rows) {
+    const row = body.insertRow();
+    const cell = append(row,'td',url ? '' : label);
+    if (url) link(cell,label,url);
+    append(row,'td',format.format(count));
+  }
+}
+
+for (const [id,item] of catalogue) {
+  get('profile-choice').add(new Option(item.name+' · '+id,id));
+}
+get('profile-choice').value = code;
+const histories = catalogue.filter(([,item]) => item.history).length;
+get('profile-count').textContent = catalogue.length+' named Census profiles · '+histories+' with sourced historical notes';
+if (requested && !known) append(get('profile-count'),'span',' · Unknown Census code. Showing Bhojpuri.');
+
+document.title = profile.name+' · Language histories · India’s Linguistic Atlas';
+get('profile-title').textContent = profile.name;
+get('profile-context').textContent = 'Census category '+code+(profile.group ? ' · Census language group '+profile.group : '');
+const scripts = get('profile-scripts');
+append(scripts,'p',profile.scripts.length ? 'Documented writing scripts: '+profile.scripts.join(', ')+'.' : 'Script information hasn’t been added for this entry.');
+if (profile.historicalScripts.length) append(scripts,'p','Historical scripts: '+profile.historicalScripts.join(', ')+'.');
+if (profile.scriptSource) link(scripts,...profile.scriptSource);
+
+const history = get('profile-history');
+if (profile.history) {
+  const [description,source,url] = profile.history;
+  append(history,'p',description);
+  link(history,source,url);
+} else {
+  append(history,'p','A sourced historical summary hasn’t been added for this Census entry yet.');
+  link(history,'Browse the Linguistic Survey of India', 'https://censusindia.gov.in/census.website/en/node/174');
+}
+if (profile.glottolog) {
+  const catalogueLine = append(history,'p',profile.glottolog.family ? profile.glottolog.family+' · ' : '');
+  link(catalogueLine,'Glottolog · '+profile.glottolog.name,'https://glottolog.org/resource/languoid/id/'+profile.glottolog.glottocode);
+}
+
+const people = get('profile-people');
+if (!profile.people) append(people,'p','No sourced personality profile has been added for this entry yet.');
+for (const [name,reason,source,url] of profile.people || []) {
+  append(people,'h3',name);
+  append(people,'p',reason);
+  link(people,source,url);
+}
+table(get('profile-counts'),['Residence','Speakers'],['Total','Rural','Urban'].map((label,i) => [label,profile.counts[i]]));
+link(get('profile-counts'),'Official national C-16 workbook','https://censusindia.gov.in/nada/index.php/catalog/10191');
+if (profile.states.length) {
+  table(get('profile-areas'),['2011 Census area','Speakers'],profile.states.map(state => [state.name,state.count,state.source]));
+} else append(get('profile-areas'),'p','No positive counts are available for this category.');
+</script>
+</html>
