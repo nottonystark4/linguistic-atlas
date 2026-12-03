@@ -66,7 +66,6 @@
   .map-modes { margin:0 0 12px }
   .map-filters { margin:0 0 14px }
   .map-filters .controls { margin:12px 0 0 }
-  .companion-frame { display:block; width:100%; height:clamp(420px,74vh,780px); border:1px solid #c9dbd7; border-radius:8px; background:#111d30 }
   .script-glyph { pointer-events:none; font-family:system-ui,"Nirmala UI","Noto Sans",sans-serif; font-weight:750; paint-order:stroke; stroke:#fff; stroke-width:2.5; stroke-linejoin:round }
   .script-map,.script-map svg { background:#111d30 }
   .script-map #map-artwork { filter:grayscale(1) invert(1) sepia(.42) hue-rotate(170deg) saturate(1.45) brightness(.73); opacity:.94 }
@@ -165,14 +164,7 @@
 <div class="toolbar map-modes" role="group" aria-label="Map display">
   <button id="default-map" class="map-tool" aria-pressed="true" type="button">Default map</button>
   <button id="symbol-map" class="map-tool" aria-pressed="false" type="button">Writing scripts</button>
-  <button id="open-companion" class="map-tool" aria-controls="companion-map" aria-expanded="false" type="button">Bahubhashi India map</button>
 </div>
-<section id="companion-map" hidden aria-labelledby="companion-title">
-  <h2 id="companion-title">Bahubhashi India</h2>
-  <p>Companion map by Neeraj Sharma and SPIN Lab, IIT Guwahati. Its boundaries are approximate and intended for illustration.</p>
-  <p><a href="https://spinlabiitg.github.io/bbi/?m=scripts" target="_blank" rel="noopener noreferrer">Open the original map in a new tab</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></p>
-  <iframe class="companion-frame" id="companion-frame" title="Bahubhashi India writing scripts map" loading="lazy" referrerpolicy="no-referrer"></iframe>
-</section>
 <details class="map-filters" id="map-filters">
 <summary>Map filters</summary>
 <div class="controls">
@@ -1022,8 +1014,6 @@ get('zoom-in').onclick = () => zoom(scale*1.6);
 get('zoom-out').onclick = () => zoom(scale/1.6);
 get('reset').onclick = () => { zoom(1); mapView.scrollTo(0,0); };
 get('default-map').onclick = () => {
-  get('companion-map').hidden = true;
-  get('open-companion').setAttribute('aria-expanded','false');
   layer.value = 'default';
   residence.value = '0';
   measure.value = 'count';
@@ -1037,12 +1027,6 @@ get('default-map').onclick = () => {
 get('symbol-map').onclick = () => {
   layer.value = 'symbols';
   choices();
-};
-get('open-companion').onclick = event => {
-  const panel = get('companion-map'), frame = get('companion-frame');
-  panel.hidden = !panel.hidden;
-  event.currentTarget.setAttribute('aria-expanded',String(!panel.hidden));
-  if (!panel.hidden && !frame.hasAttribute('src')) frame.src = 'https://spinlabiitg.github.io/bbi/?m=scripts';
 };
 get('locate').onclick = () => {
   zoom(Math.max(scale,2.5),areaPositions()[selected]);
