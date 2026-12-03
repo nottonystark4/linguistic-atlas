@@ -19,7 +19,8 @@
   form { margin:16px 0; display:grid; grid-template-columns:minmax(0,1fr); gap:7px; width:min(100%,600px) }
   .picker { display:flex; min-width:0; gap:8px; align-items:stretch }
   select,button { min-height:44px; min-width:0; border:1px solid #b6c8c6; border-radius:7px; padding:8px; font:inherit }
-  select { flex:1 1 0; width:0 }
+  select { flex:1 1 0; width:0; color:#172a35; background:#fff }
+  option { color:#172a35; background:#fff }
   button { cursor:pointer; background:#d6ece7; color:#173e42 }
   main { display:grid; grid-template-columns:minmax(0,1.65fr) minmax(0,1fr); gap:14px; margin:14px 0 }
   .column { display:grid; gap:14px; align-content:start; min-width:0 }
@@ -110,12 +111,12 @@ if (profile.history) {
   append(history,'p',description);
   link(history,source,url);
 } else {
+  const count = format.format(profile.counts[0]);
+  const group = profile.group ? ' It appears under '+profile.group+' in the published Census classification.' : '';
+  append(history,'p','In 2011, the Census of India published '+profile.name+' as a named mother-tongue return, with '+count+' people recorded nationally.'+group);
+  link(history,'View the 2011 Census record','https://censusindia.gov.in/nada/index.php/catalog/10191');
   append(history,'p','A sourced historical summary hasn’t been added for this Census entry yet.');
   link(history,'Browse the Linguistic Survey of India', 'https://censusindia.gov.in/census.website/en/node/174');
-}
-if (profile.glottolog) {
-  const catalogueLine = append(history,'p',profile.glottolog.family ? profile.glottolog.family+' · ' : '');
-  link(catalogueLine,'Glottolog · '+profile.glottolog.name,'https://glottolog.org/resource/languoid/id/'+profile.glottolog.glottocode);
 }
 
 const people = get('profile-people');
