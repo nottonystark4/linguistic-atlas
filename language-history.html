@@ -16,10 +16,10 @@
   h2 { font-size:1.5rem; margin:.2em 0 .5em }
   h3 { margin:.8em 0 .25em }
   p { margin:.45em 0 }
-  form { margin:16px 0; display:grid; gap:7px; max-width:600px }
-  .picker { display:flex; gap:8px; align-items:stretch }
+  form { margin:16px 0; display:grid; grid-template-columns:minmax(0,1fr); gap:7px; width:min(100%,600px) }
+  .picker { display:flex; min-width:0; gap:8px; align-items:stretch }
   select,button { min-height:44px; min-width:0; border:1px solid #b6c8c6; border-radius:7px; padding:8px; font:inherit }
-  select { flex:1 }
+  select { flex:1 1 0; width:0 }
   button { cursor:pointer; background:#d6ece7; color:#173e42 }
   main { display:grid; grid-template-columns:minmax(0,1.65fr) minmax(0,1fr); gap:14px; margin:14px 0 }
   .column { display:grid; gap:14px; align-content:start; min-width:0 }
