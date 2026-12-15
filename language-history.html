@@ -30,6 +30,7 @@
   td:last-child,th:last-child { text-align:right; font-variant-numeric:tabular-nums }
   a { color:#166760 }
   .muted { color:#4e6269; font-size:.92rem }
+  .example-phrase { font-size:1.35rem; font-weight:650; text-align:start }
   @media(max-width:720px) { main { grid-template-columns:minmax(0,1fr) } }
 </style>
 <header>
@@ -46,6 +47,7 @@
 <main>
   <div class="column">
     <section aria-labelledby="profile-title"><h2 id="profile-title">Mother tongue</h2><p id="profile-context" class="muted"></p><div id="profile-scripts"></div></section>
+    <section aria-labelledby="example-title"><h2 id="example-title">Example sentence</h2><p><strong>What is your name?</strong></p><div id="profile-example"></div></section>
     <section aria-labelledby="history-title"><h2 id="history-title">History and documentation</h2><div id="profile-history"></div></section>
     <section aria-labelledby="people-title"><h2 id="people-title">People associated with the language</h2><div id="profile-people"></div></section>
   </div>
@@ -104,6 +106,78 @@ const scripts = get('profile-scripts');
 append(scripts,'p',profile.scripts.length ? 'Documented writing scripts: '+profile.scripts.join(', ')+'.' : 'Script information hasn’t been added for this entry.');
 if (profile.historicalScripts.length) append(scripts,'p','Historical scripts: '+profile.historicalScripts.join(', ')+'.');
 if (profile.scriptSource) link(scripts,...profile.scriptSource);
+
+const sentenceReference = 'https://ignca.gov.in/PDF_sentences/Sentectoftheday_166.pdf';
+// Each example is keyed to its specific Census profile, including regional varieties.
+const examples = {
+  '001002': ['আপোনাৰ নাম কি?', 'Āpunār nām ki?', 'as'],
+  '002007': ['আপনার নাম কি?', 'Āpnār nām ki?', 'bn'],
+  '003001': ['नोंनि मुंङा मा?', 'Nwngni munga ma?', 'brx'],
+  '004001': ['तुद्दा नां केह ए?', 'Tuddā nā̃ keh e?', 'doi'],
+  '005018': ['તમારું નામ શું છે?', 'Tamārũ nām śũ chhe?', 'gu'],
+  '006102': ['तोहार नाव् का ह?', 'Tohār nāv kā ha?', 'bho', 'https://www.omniglot.com/language/phrases/bhojpuri.php'],
+  '006240': ['आपका नाम क्या है?', 'Āpkā nām kyā hai?', 'hi', 'https://hindi.la.utexas.edu/resources/greetings/'],
+  '007016': ['ನಿಮ್ಮ ಹೆಸರು ಏನು?', 'Nimma hesaru ēnu?', 'kn'],
+  '008005': ['تُہۍر کیا چھُ ناو؟', '', 'ks-Arab'],
+  '009011': ['तुझें नांव कितें?', 'Tujhẽ nā̃v kitẽ?', 'kok'],
+  '010008': ['अहाँक नाम की थिक?', 'Ahā̃k nām kī thik?', 'mai'],
+  '011016': ['താങ്കളുടെ പേരെന്താണ്?', 'Tāṅkaḷuṭe pērentāṇŭ?', 'ml'],
+  '012003': ['অদোমগী নিং করি কৌবগে?', 'Adomgi ming kari koubage?', 'mni-Beng'],
+  '013071': ['तुमचे नाव काय आहे?', 'Tumce nāv kāy āhe?', 'mr'],
+  '014011': ['तपाईँको नाम के हो?', 'Tapāī̃ko nām ke ho?', 'ne'],
+  '015043': ['ଆପଣଙ୍କ ନା କ’ଣ?', 'Āpaṇaṅka nā kaṇa?', 'or'],
+  '016038': ['ਤੁਹਾਡਾ ਨਾਮ ਕੀ ਹੈ?', 'Tuhāḍā nām kī hai?', 'pa-Guru'],
+  '017002': ['भवतः नाम किम्?', 'Bhavataḥ nāma kim?', 'sa'],
+  '018040': ['आमाक् नुतुम दो चित् काना?', 'Āmāk’ nutum do cit’ kānā?', 'sat-Deva'],
+  '019014': ['توھان جو نالو ڇا آھي؟', 'Tawhān jo nālo chhā āhe?', 'sd-Arab'],
+  '020027': ['உங்களது பெயர் என்ன?', 'Uṅkaḷatu peyar eṉṉa?', 'ta'],
+  '021046': ['మీ పేరు ఏమిటి?', 'Mī pēru ēmiṭi?', 'te'],
+  '022015': ['آپ کا نام کیا ہے؟', 'Āp kā nām kyā hai?', 'ur'],
+  '040001': ['What is your name?', '', 'en', null],
+  '082005': ['Tunge i hming?', '', 'lus', 'https://learnmizo.com/culture/how-to-introduce-yourself-in-mizo'],
+};
+const examplePanel = get('profile-example');
+const example = examples[code];
+if (example) {
+  const [phrase, romanization, language, source = sentenceReference] = example;
+  const sentence = append(examplePanel,'p',phrase);
+  sentence.className = 'example-phrase';
+  sentence.lang = language;
+  sentence.dir = 'auto';
+  if (romanization) append(examplePanel,'p','Pronunciation guide (Latin letters) · '+romanization);
+  if (source) link(examplePanel,'Sentence reference',source);
+  if ('speechSynthesis' in window && 'SpeechSynthesisUtterance' in window) {
+    const audio = append(append(examplePanel,'p',''),'button','Play computer pronunciation');
+    audio.type = 'button';
+    audio.hidden = true;
+    const status = append(examplePanel,'p','');
+    status.setAttribute('role','status');
+    const speech = window.speechSynthesis;
+    const languageTag = language.toLowerCase();
+    const findVoice = () => speech.getVoices().find(voice => {
+      const voiceTag = voice.lang.toLowerCase().replaceAll('_','-');
+      return voiceTag === languageTag || voiceTag.startsWith(languageTag+'-');
+    });
+    const updateVoice = () => { audio.hidden = !findVoice(); };
+    speech.addEventListener('voiceschanged',updateVoice);
+    updateVoice();
+    audio.onclick = () => {
+      const voice = findVoice();
+      if (!voice) return;
+      const utterance = new SpeechSynthesisUtterance(phrase);
+      utterance.lang = voice.lang;
+      utterance.voice = voice;
+      utterance.onerror = event => {
+        if (!['canceled','interrupted'].includes(event.error)) status.textContent = 'Audio could not play on this device.';
+      };
+      status.textContent = '';
+      speech.cancel();
+      speech.speak(utterance);
+    };
+  }
+} else {
+  append(examplePanel,'p','A verified translation is still needed for '+profile.name+'.').className = 'muted';
+}
 
 const history = get('profile-history');
 if (profile.history) {
