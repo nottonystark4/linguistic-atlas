@@ -213,13 +213,29 @@ if (code === '055007') {
   append(reading,'p','One morning, I leave home for the village market. The sun is coming up, and the air is still cool. On the way, I meet a woman carrying a basket. I greet her and ask how she is. She says she is well and asks my name. I tell her, and we walk to the market together.');
   append(reading,'p','At the market, vendors have set out fruit, vegetables, and flowers on their tables. I buy some fruit and ask the vendor about her village. She says she comes to the market every week and enjoys talking to people from different villages.');
   append(reading,'p','After shopping, I sit for a while and drink tea. I listen to people talk, laugh, and call to their friends. Before going home, I thank the woman I met on the way. I came to buy fruit and also had the chance to meet people and hear their stories.');
-} else if (code === '006240' || code === '040001') {
+} else if (['002007','006240','040001'].includes(code)) {
   const english = [
     'One morning, I left home to visit the village market. The sun was rising, but the air was still cool. On the way, I met a woman carrying a basket. I greeted her and asked how she was. She said she was well and asked my name. I told her, and we walked to the market together.',
     'At the market, vendors had set out fruit, vegetables, and flowers on their tables. I bought some fruit and asked the vendor about her village. She told me she came to the market every week. She liked talking with people from different villages and hearing about their lives. I asked her which fruit was in season, and she pointed to a basket beside her.',
     'After shopping, I sat down for a while and drank tea. Around me, people were talking, laughing, and calling to their friends. Before I left, I thanked the woman I had met on the way. On my walk home, I thought about the conversations I had heard. I had gone to the market to buy fruit, and I returned with a basket of fruit and a few stories to tell my family that evening.',
   ];
-  if (code === '006240') {
+  if (code === '002007') {
+    append(reading,'h3','গ্রামের বাজারে এক সকাল').lang = 'bn';
+    for (const paragraph of [
+      'এক সকালে আমি গ্রামের বাজারে যাওয়ার জন্য বাড়ি থেকে বের হলাম। সূর্য উঠছিল, কিন্তু বাতাস তখনও ঠান্ডা ছিল। পথে এক মহিলার সঙ্গে দেখা হলো। তাঁর হাতে একটা ঝুড়ি ছিল। আমি তাঁকে নমস্কার জানিয়ে জিজ্ঞেস করলাম, তিনি কেমন আছেন। তিনি বললেন যে তিনি ভালো আছেন, তারপর আমার নাম জানতে চাইলেন। আমি আমার নাম বললাম, আর আমরা একসঙ্গে বাজারের দিকে হাঁটতে লাগলাম।',
+      'বাজারে বিক্রেতারা টেবিলে ফল, সবজি আর ফুল সাজিয়ে রেখেছিলেন। আমি একজন বিক্রেতার কাছ থেকে কিছু ফল কিনলাম আর তাঁর গ্রামের কথা জিজ্ঞেস করলাম। তিনি বললেন, প্রতি সপ্তাহে তিনি এই বাজারে আসেন। নানা গ্রামের মানুষের সঙ্গে কথা বলতে আর তাঁদের জীবনের গল্প শুনতে তাঁর ভালো লাগে। আমি জিজ্ঞেস করলাম, এখন কোন ফলের মৌসুম চলছে। তিনি তাঁর পাশে রাখা একটা ঝুড়ি দেখিয়ে দিলেন।',
+      'কেনাকাটা শেষ করে আমি কিছুক্ষণ বসে চা খেলাম। চারপাশে লোকজন কথা বলছিল, হাসছিল আর বন্ধুদের ডাকছিল। চলে যাওয়ার আগে পথে দেখা সেই মহিলাকে ধন্যবাদ জানালাম। বাড়ি ফেরার পথে বাজারে শোনা কথাগুলো মনে পড়ল। আমি ফল কিনতে গিয়েছিলাম, আর ফিরলাম এক ঝুড়ি ফল আর সন্ধ্যায় পরিবারের সবাইকে বলার মতো কয়েকটা গল্প নিয়ে।',
+    ]) append(reading,'p',paragraph).lang = 'bn';
+    append(reading,'h3','Full pronunciation guide in Latin letters');
+    for (const paragraph of [
+      '(Ek shokale ami gramer bajare jaowar jonno bari theke ber holam. Shurjo uthchhilo, kintu batash tokhono thanda chhilo. Pothe ek mohilar shonge dekha holo. Tar hate ekta jhuri chhilo. Ami take nomoshkar janiye jiggesh korlam, tini kemon achhen. Tini bollen je tini bhalo achhen, tarpor amar nam jante chailen. Ami amar nam bollam, ar amra ekshonge bajarer dike hatte laglam.)',
+      '(Bajare bikretara tebile phol, shobji ar phul shajiye rekhechhilen. Ami ekjon bikretar kachh theke kichhu phol kinlam ar tar gramer kotha jiggesh korlam. Tini bollen, proti shoptahe tini ei bajare ashen. Nana gramer manusher shonge kotha bolte ar tader jiboner golpo shunte tar bhalo lage. Ami jiggesh korlam, ekhon kon pholer moushum cholchhe. Tini tar pashe rakha ekta jhuri dekhiye dilen.)',
+      '(Kenakata shesh kore ami kichhukhon boshe cha khelam. Charpashe lokjon kotha bolchhilo, hashchhilo ar bondhuder dakchhilo. Chole jaowar age pothe dekha shei mohilake dhonnobad janalam. Bari pherar pothe bajare shona kothagulo mone porlo. Ami phol kinte giyechhilam, ar phirlam ek jhuri phol ar shondhay poribarer shobaike bolar moto koyekta golpo niye.)',
+    ]) append(reading,'p',paragraph).lang = 'bn-Latn';
+    const reference = append(reading,'p','Script reference · ');
+    link(reference,'NCERT and CIIL Bengali Primer','https://ncert.nic.in/pdf/primer/Bengali_Primer.pdf#page=5');
+    append(reading,'h3','English translation');
+  } else if (code === '006240') {
     const hindi = [
       'एक सुबह मैं गाँव के बाज़ार जाने के लिए घर से निकला। सूरज निकल रहा था, लेकिन हवा अभी भी ठंडी थी। रास्ते में मुझे एक महिला मिली, जिसके हाथ में एक टोकरी थी। मैंने उन्हें नमस्ते कहा और पूछा कि वे कैसी हैं। उन्होंने कहा कि वे ठीक हैं और मेरा नाम पूछा। मैंने अपना नाम बताया और हम साथ-साथ बाज़ार की ओर चल पड़े।',
       'बाज़ार में दुकानदारों ने अपनी मेज़ों पर फल, सब्ज़ियाँ और फूल सजा रखे थे। मैंने एक महिला से कुछ फल खरीदे और उनके गाँव के बारे में पूछा। उन्होंने बताया कि वे हर हफ़्ते इस बाज़ार में आती हैं। उन्हें अलग-अलग गाँवों के लोगों से बातें करना और उनके जीवन के बारे में सुनना अच्छा लगता है। मैंने पूछा कि इस मौसम में कौन-सा फल मिलता है। उन्होंने अपने पास रखी एक टोकरी की ओर इशारा किया।',
