@@ -213,9 +213,31 @@ if (code === '055007') {
   append(reading,'p','One morning, I leave home for the village market. The sun is coming up, and the air is still cool. On the way, I meet a woman carrying a basket. I greet her and ask how she is. She says she is well and asks my name. I tell her, and we walk to the market together.');
   append(reading,'p','At the market, vendors have set out fruit, vegetables, and flowers on their tables. I buy some fruit and ask the vendor about her village. She says she comes to the market every week and enjoys talking to people from different villages.');
   append(reading,'p','After shopping, I sit for a while and drink tea. I listen to people talk, laugh, and call to their friends. Before going home, I thank the woman I met on the way. I came to buy fruit and also had the chance to meet people and hear their stories.');
+} else if (code === '006240' || code === '040001') {
+  const english = [
+    'One morning, I left home to visit the village market. The sun was rising, but the air was still cool. On the way, I met a woman carrying a basket. I greeted her and asked how she was. She said she was well and asked my name. I told her, and we walked to the market together.',
+    'At the market, vendors had set out fruit, vegetables, and flowers on their tables. I bought some fruit and asked the vendor about her village. She told me she came to the market every week. She liked talking with people from different villages and hearing about their lives. I asked her which fruit was in season, and she pointed to a basket beside her.',
+    'After shopping, I sat down for a while and drank tea. Around me, people were talking, laughing, and calling to their friends. Before I left, I thanked the woman I had met on the way. On my walk home, I thought about the conversations I had heard. I had gone to the market to buy fruit, and I returned with a basket of fruit and a few stories to tell my family that evening.',
+  ];
+  if (code === '006240') {
+    const hindi = [
+      'एक सुबह मैं गाँव के बाज़ार जाने के लिए घर से निकला। सूरज निकल रहा था, लेकिन हवा अभी भी ठंडी थी। रास्ते में मुझे एक महिला मिली, जिसके हाथ में एक टोकरी थी। मैंने उन्हें नमस्ते कहा और पूछा कि वे कैसी हैं। उन्होंने कहा कि वे ठीक हैं और मेरा नाम पूछा। मैंने अपना नाम बताया और हम साथ-साथ बाज़ार की ओर चल पड़े।',
+      'बाज़ार में दुकानदारों ने अपनी मेज़ों पर फल, सब्ज़ियाँ और फूल सजा रखे थे। मैंने एक महिला से कुछ फल खरीदे और उनके गाँव के बारे में पूछा। उन्होंने बताया कि वे हर हफ़्ते इस बाज़ार में आती हैं। उन्हें अलग-अलग गाँवों के लोगों से बातें करना और उनके जीवन के बारे में सुनना अच्छा लगता है। मैंने पूछा कि इस मौसम में कौन-सा फल मिलता है। उन्होंने अपने पास रखी एक टोकरी की ओर इशारा किया।',
+      'खरीदारी के बाद मैं थोड़ी देर बैठा और चाय पी। मेरे आसपास लोग बातें कर रहे थे, हँस रहे थे और अपने दोस्तों को पुकार रहे थे। जाने से पहले मैंने रास्ते में मिली महिला को धन्यवाद दिया। घर लौटते समय मुझे वे सारी बातें याद आईं। मैं फल लेने गया था और शाम को परिवार को सुनाने के लिए कुछ कहानियाँ भी साथ ले आया।',
+    ];
+    append(reading,'h3','गाँव के बाज़ार में एक सुबह').lang = 'hi';
+    for (const paragraph of hindi) append(reading,'p',paragraph).lang = 'hi';
+    append(reading,'p','(Pronunciation guide · gā̃v ke bāzār mẽ ek subah · गाँव = gā̃v · बाज़ार = bāzār · टोकरी = ṭokrī · हफ़्ता = haftā)');
+    append(reading,'h3','English translation');
+  } else {
+    append(reading,'h3','A morning at the village market');
+  }
+  for (const paragraph of english) append(reading,'p',paragraph).lang = 'en';
+  if (code === '040001') append(reading,'p','(Pronunciation guide · village: VIL-ij · market: MAR-kit · vendor: VEN-der · vegetables: VEJ-tuh-buhlz)');
 } else {
   append(reading,'p','A reading passage for '+profile.name+' is pending.').className = 'muted';
 }
+
 const history = get('profile-history');
 if (profile.history) {
   const [description,source,url] = profile.history;
