@@ -227,7 +227,12 @@ if (code === '055007') {
     ];
     append(reading,'h3','गाँव के बाज़ार में एक सुबह').lang = 'hi';
     for (const paragraph of hindi) append(reading,'p',paragraph).lang = 'hi';
-    append(reading,'p','(Pronunciation guide · gā̃v ke bāzār mẽ ek subah · गाँव = gā̃v · बाज़ार = bāzār · टोकरी = ṭokrī · हफ़्ता = haftā)');
+    append(reading,'h3','Full transliteration in Latin letters');
+    for (const paragraph of [
+      '(Ek subah maĩ gā̃v ke bāzār jāne ke lie ghar se niklā. Sūraj nikal rahā thā, lekin havā abhī bhī ṭhaṇḍī thī. Rāste mẽ mujhe ek mahilā milī, jiske hāth mẽ ek ṭokrī thī. Maĩne unhẽ namaste kahā aur pūchhā ki ve kaisī haĩ. Unhõne kahā ki ve ṭhīk haĩ aur merā nām pūchhā. Maĩne apnā nām batāyā aur ham sāth-sāth bāzār kī or chal paṛe.)',
+      '(Bāzār mẽ dukāndārõ ne apnī mezõ par phal, sabziyā̃ aur phūl sajā rakhe the. Maĩne ek mahilā se kuchh phal kharīde aur unke gā̃v ke bāre mẽ pūchhā. Unhõne batāyā ki ve har hafte is bāzār mẽ ātī haĩ. Unhẽ alag-alag gā̃võ ke logõ se bātẽ karnā aur unke jīvan ke bāre mẽ sunnā achchhā lagtā hai. Maĩne pūchhā ki is mausam mẽ kaun-sā phal miltā hai. Unhõne apne pās rakhī ek ṭokrī kī or ishārā kiyā.)',
+      '(Kharīdārī ke bād maĩ thoṛī der baiṭhā aur chāy pī. Mere āspās log bātẽ kar rahe the, hãs rahe the aur apne dostõ ko pukār rahe the. Jāne se pahle maĩne rāste mẽ milī mahilā ko dhanyavād diyā. Ghar lauṭte samay mujhe ve sārī bātẽ yād āī̃. Maĩ phal lene gayā thā aur shām ko parivār ko sunāne ke lie kuchh kahāniyā̃ bhī sāth le āyā.)',
+    ]) append(reading,'p',paragraph).lang = 'hi-Latn';
     append(reading,'h3','English translation');
   } else {
     append(reading,'h3','A morning at the village market');
